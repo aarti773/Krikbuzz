@@ -1,48 +1,93 @@
 # Krikbuzz
 
-A mobile-first cricket match centre. Day 1 includes account creation, login, role checks, an API connection indicator and an empty match view. No simulated scores are displayed yet.
+**Individual developer:** Aarti ([@aarti773](https://github.com/aarti773))
 
-## Run locally for ₹0
+## Overview
 
-Tested on Windows with Node 26.15.0, npm 11.21.3 and Chrome. In PowerShell from the repository root, run `npm.cmd ci` on a fresh checkout, then `npm.cmd run local`. Open http://localhost:5173 and stop with Ctrl+C. The API uses port 4000. Restart the command after editing backend code.
+Krikbuzz is a mobile-first cricket match centre designed to bring live scores, ball-by-ball coverage and fan interaction into one view. The current release includes the public match screen and fan accounts. Live scoring is planned.
 
-The local launcher uses a single-node MongoDB replica set on loopback port 27171. It uses the cached Windows MongoDB 8.3.16 binary when available. Otherwise the library may download it. Set MONGOMS_SYSTEM_BINARY to use an installed compatible binary. Use one local instance and allow shutdown to finish before restarting. Data lives in ignored .cache/local-db. Keep this folder out of file sync where possible. Use disposable accounts only. Local signing keys rotate on restart and the UI keeps sessions in memory until refresh or sign-out.
+## Features
 
-## Configured development
+- Open the match screen without signing in, check API connectivity and retry a failed connection.
+- Create a fan account, sign in and sign out using keyboard-accessible controls.
+- Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
 
-Copy .env.example to .env in the root for `npm.cmd run dev`. Set MONGODB_URI to a dedicated database and JWT_SECRET to a random private value of at least 32 characters. WEB_ORIGIN is the exact browser origin. Keep PORT at 4000 for the default Vite proxy. Rebuild shared types after edits with `npm.cmd run build -w @krikbuzz/shared`. Never put secrets in VITE_ variables.
+## Tech Stack
 
-For a new admin on a configured database, supply ADMIN_EMAIL and ADMIN_PASSWORD privately and run `npm.cmd run admin -w api` after building. Clear these values afterward. Existing accounts cannot be promoted through this command. No public test credentials or deployment exist yet. Provision isolated evaluation accounts before submission.
+| Layer | Tools |
+| --- | --- |
+| Web | React, Vite, Tailwind CSS |
+| API | Node.js, Express, Zod, bcrypt, JWT |
+| Data | MongoDB, Mongoose |
+| Shared code | TypeScript, npm workspaces |
+| Verification | ESLint, Vitest, Supertest, Playwright |
 
-## HTTP API
+## Getting Started
 
-Send JSON. Errors include an error string.
+With Node.js 26.x and npm installed, run these commands from the repository root in Windows PowerShell.
 
-| Method and path | Input | Success |
-|---|---|---|
-| GET /api/health | None | 200 `{"status":"ok"}` |
-| POST /api/auth/signup | email, password, name | 201 token and user |
-| POST /api/auth/login | email, password | 200 token and user |
-| GET /api/auth/me | Authorization header with Bearer token | 200 user |
+```powershell
+npm.cmd ci
+npm.cmd run local
+```
 
-Users expose id, name, email and role. Passwords require at least eight characters and at most 72 UTF-8 bytes. Invalid fields return 400, invalid credentials 401, duplicate email 409 and throttled attempts 429.
+Open [Krikbuzz](http://localhost:5173). The [API health check](http://localhost:4000/api/health) should return `{"status":"ok"}`. Stop both services with Ctrl+C.
 
-## Verification
+Local mode requires no credentials. The first run may download MongoDB. See [Database setup](ARCHITECTURE.md#database-setup) for Atlas, local storage and troubleshooting.
 
-Run these separately with the local servers stopped.
+## Environment Variables
 
-- `npm.cmd run lint` checks the applications and shared package.
-- `npm.cmd run build` compiles shared definitions, API and frontend in dependency order.
-- `npm.cmd test` runs Vitest and Supertest with isolated MongoDB.
-- `npm.cmd run smoke` after building launches local servers and Playwright with installed Chrome. It checks keyboard submission, signup, sign-out, login and signed-in page width at 360 and 1280 pixels.
-- `npm.cmd run format` formats source files.
+To use an existing database, copy `.env.example` to `.env` in the repository root, set `MONGODB_URI` and `JWT_SECRET`, then run `npm.cmd run dev`. Keep secrets out of Git and browser builds.
 
-## Deployment plan
+| Variable | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Private connection string for a dedicated database |
+| `JWT_SECRET` | Random signing secret of at least 32 characters |
+| `WEB_ORIGIN` | Allowed browser origin, default `http://localhost:5173` |
+| `PORT` | API port, default `4000` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional, only for [admin provisioning](ARCHITECTURE.md#admin-provisioning) |
+| `VITE_API_URL` | Public API origin at web build time. Omit for the local proxy |
 
-Install with npm ci including development dependencies and build from the root. Publish apps/web/dist as static files with VITE_API_URL set to the public HTTPS API origin during build. Run `npm start -w api` on a persistent Node service with private database and signing configuration. Verify health, CORS, authentication and proxy IP handling. Never deploy the local launcher.
+## API Reference
 
-Hosting, AI quota and continuous operation through 31 January 2027 remain unverified under the ₹0 constraint. The simulator, replay, predictions, leaderboard, chat, AI, scaling, PWA, voice, notifications and deployed load tests are pending.
+Send JSON request bodies. Authenticated requests use `Authorization: Bearer <token>`.
 
-## AI usage log
+| Method | Path | Input | Success |
+| --- | --- | --- | --- |
+| GET | `/api/health` | None | 200 · `{"status":"ok"}` |
+| POST | `/api/auth/signup` | `email`, `password`, `name` | 201 · `{token, user}` |
+| POST | `/api/auth/login` | `email`, `password` | 200 · `{token, user}` |
+| GET | `/api/auth/me` | Bearer token | 200 · `{user}` |
 
-21 December 2026 — The user approved Day 1 and set a ₹0 budget. Codex designed the workspace and wrote the application, local launcher, tests and documentation to exercise authentication without cloud credentials. Verification included TypeScript and Vite builds, ESLint, four API tests, a local health request, a separate-process database restart and two Chrome widths. Browser testing exposed a signup-mode reset bug, fixed and retested. Rapid same-process database recreation with a changed port failed. Separate launches on the configured port retained a record. Production verification and a full accessibility audit remain pending.
+A user contains `id`, `email`, `name` and `role`. Signup assigns the fan role. Passwords require at least eight characters and at most 72 UTF-8 bytes. Common errors include invalid input (400), failed authentication (401), duplicate email (409) and throttling (429).
+
+## Testing
+
+Stop the local servers first. Run the build before the browser checks, which require installed Google Chrome.
+
+| Command | Coverage |
+| --- | --- |
+| `npm.cmd run lint` | Application and shared code |
+| `npm.cmd run build` | TypeScript compilation and production web bundle |
+| `npm.cmd test` | API contracts, password hashing, concurrent signup, token and role checks against isolated MongoDB |
+| `npm.cmd run smoke` | Chrome signup, sign-out, login and keyboard submission at 360 px and 1280 px |
+
+## Deployment
+
+**Frontend.** Vercel is the proposed host. Run `npm ci` and `npm run build` from the repository root with Node.js 26.x. The static output is in `apps/web/dist`. Deployment verification is pending.
+
+**Backend.** Hosting is undecided. Vercel remains a candidate. No host has been verified for persistent WebSocket delivery or continuous simulation without connected viewers. See [runtime constraints](ARCHITECTURE.md#production-runtime).
+
+## Feature Status
+
+| Status | Scope |
+| --- | --- |
+| Working locally | Match view, API health, fan accounts and role checks |
+| Planned | Continuous simulation, live scores, delivery history, WebSocket replay, predictions, leaderboard and chat |
+| Planned | AI commentary, match Q&A, moderation and innings summaries |
+| Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
+| Pending setup | Dedicated evaluation accounts |
+
+## AI Usage Log
+
+Krikbuzz is an individual project developed by Aarti using an AI-assisted development workflow. Codex was used to assist with architecture, implementation, debugging, testing and documentation.

@@ -1,6 +1,6 @@
 # Krikbuzz architecture
 
-## Day 1
+## Application structure
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,38 @@ Users have a unique normalized email, display name, hidden bcrypt hash, role and
 Public signup rejects unexpected properties and always assigns fan. Password hashing uses cost 12. Authenticated requests verify issuer, HS256 signature, expiry and subject, then load the current role from MongoDB. The admin guard is tested on a test-only route. The simulation endpoint is pending. Signing out clears browser memory. Issued tokens remain valid for up to 12 hours unless the signing key changes or the account is removed.
 
 Helmet, configured CORS, bounded JSON bodies and shared per-IP throttling protect the initial API. The limiter is process-local. Configure proxy trust for the chosen host and a shared counter before scaling. Logs exclude bodies and credentials.
+
+## Database setup
+
+The local launcher lets contributors start Krikbuzz without sharing Atlas credentials, changing network access or consuming a shared cluster's storage. A single-node replica set supports the multi-document transactions planned for scoring. The existing Atlas account remains usable. Its connection and permissions have not been tested. A local single node cannot demonstrate production failover.
+
+### Local development
+
+Run `npm.cmd run local` from the root. The launcher sets its own database URI and generates a new signing key on each start. Accounts persist in the ignored `.cache/local-db` directory. Refreshing the page clears the browser session. Use disposable accounts and keep database files out of OneDrive sync where possible.
+
+The launcher uses a cached MongoDB 8.3.16 binary on Windows when available. Set `MONGOMS_SYSTEM_BINARY` to a compatible executable in the shell to avoid a download. API and browser tests start separate temporary replica sets and do not use the configured Atlas database.
+
+### Atlas development
+
+1. Use a dedicated Krikbuzz database on a free Atlas cluster. Restrict the database user to that database and allow only the necessary network addresses.
+2. Copy `.env.example` to the root `.env`. Set `MONGODB_URI` with the database name and a private `JWT_SECRET`. Keep the default API port for Vite.
+3. Run `npm.cmd run dev`. Verify the health response, register a disposable fan and confirm login after restarting the API.
+
+### Troubleshooting
+
+- Keep ports 5173, 4000 and 27171 available. Run one local launcher and allow shutdown to finish before restarting. Rapidly recreating the replica set in one process changed its port and failed. Separate launches on port 27171 retained a test record.
+- If the frontend reports an offline API, check the health endpoint directly. For Atlas startup errors, check the database name, network permissions and user privileges without printing the URI.
+- Restart local mode after backend edits. In configured development, rebuild changed shared definitions with `npm.cmd run build -w @krikbuzz/shared`.
+
+## Admin provisioning
+
+For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADMIN_PASSWORD` privately for `npm.cmd run admin -w api`. Remove the credentials from the environment afterward. The command creates a new account and cannot promote an existing fan. Evaluation accounts have yet to be provisioned.
+
+## Production runtime
+
+[Vercel supports Node.js 26.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) for builds and Functions. Local checks used Node.js 26.15.0 on Windows. Vercel selects minor and patch versions. Verify the deployed Linux build, native bcrypt loading, database connectivity, origin policy and authentication before release.
+
+The current API starts a listening server. A Vercel entry point must reuse database connections across requests and keep the local launcher out of production. The ₹0 hosting constraint rules out paid upgrades. [WebSocket connections close at the function duration limit](https://vercel.com/docs/functions/websockets). Reconnect and replay can restore clients, but continuous simulation without viewers remains unresolved. Free hosting capacity and AI quotas through 31 January 2027 are unverified.
 
 ## Planned match design
 

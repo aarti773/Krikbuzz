@@ -1,0 +1,21 @@
+import { config } from "dotenv";
+import { fileURLToPath } from "node:url";
+import { z } from "zod";
+config({
+  path: fileURLToPath(new URL("../../../.env", import.meta.url)),
+  quiet: true,
+});
+const parsed = z
+  .object({
+    PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
+    MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
+    JWT_SECRET: z.string().min(32),
+  })
+  .safeParse(process.env);
+if (!parsed.success)
+  throw Error(
+    "Invalid configuration: " +
+      parsed.error.issues.map((i) => i.path.join(".")).join(", "),
+  );
+export const env = parsed.data;

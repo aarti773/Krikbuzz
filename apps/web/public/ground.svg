@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 195">
+<defs><pattern id="row" width="14" height="10" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#70b7be"/></pattern>
+<g id="lights"><path d="M0 10V140" stroke="#72a7b6" stroke-width="5"/><rect x="-42" width="84" height="36" rx="4" fill="#214962"/><path d="M-36 9H37M-36 18H37M-36 27H37" stroke="#ecffce" stroke-width="6" stroke-dasharray="6 3"/></g></defs>
+<use href="#lights" transform="translate(89 26) rotate(12)"/><use href="#lights" transform="translate(711 26) rotate(-12)"/>
+<path d="M0 66Q400 151 800 66V195H0" fill="#20536a" stroke="#5995a3" stroke-width="3"/>
+<path d="M0 76Q400 161 800 76V195H0" fill="url(#row)"/>
+<ellipse cx="400" cy="212" rx="490" ry="74" fill="#20836b" stroke="#a0d4bf" stroke-width="4"/>
+<ellipse cx="400" cy="220" rx="412" ry="69" fill="#299576"/>
+<path d="M366 163H434L467 195H333Z" fill="#dcbd84"/><path d="M360 171H440" stroke="#fff"/>
+<path d="M393 168V145H407V168M400 145V168" fill="none" stroke="#efffc2" stroke-width="4"/></svg>

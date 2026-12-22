@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "load:local": "npm run build -w @krikbuzz/shared && npm run build -w api && npm run load -w api",
     "dev": "concurrently -k \"npm run dev -w api\" \"npm run dev -w web\"",
     "build": "npm run build --workspaces --if-present",
     "test": "npm test -w api",

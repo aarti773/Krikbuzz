@@ -83,6 +83,14 @@ The hub pings every 15 seconds and terminates sockets that miss a heartbeat or e
 
 The local 50-client test measures one tick from before the database transaction to receipt by each client on the same machine. Use `npm.cmd test -w api -- tests/realtime.test.ts --reporter=verbose --silent=false` after building to inspect latency. Sustained production load, slow links and hosting timeouts require separate verification.
 
+## Local WebSocket load test
+
+`npm.cmd run load:local` builds the shared package and API, then runs the simulator and WebSocket hub against an isolated MongoDB replica set. The server and clients share one Node.js process on loopback. Fifty clients stay connected throughout. Ten more disconnect after sequence 6 and rejoin after sequence 10.
+
+On 22 December 2026, the 60.678-second run delivered all 1,500 expected messages in sequence with zero gaps, duplicates or errors. All ten returning clients recovered their four missed deliveries within 62 ms of starting reconnection. Each client received at least two heartbeat pings and the hub released all peers after disconnect.
+
+For 1,460 live messages, latency from the simulator's delivery timestamp through persistence to client receipt was 132 ms median, 199 ms p95, 206 ms p99 and 206 ms maximum. The 40 replayed messages were excluded from live latency. Internet latency, hosting limits and production capacity require a separate deployed test.
+
 ## Planned match design
 
 - Serialize prediction writes against an over guard. Lock on the first event including extras. Uniquely index match, cycle, innings, over and fan. Settle once with 10, 3 or 0 points and scope leaderboard totals by cycle.

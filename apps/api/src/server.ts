@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { env } from "./config.js";
 import { createApp, log } from "./app.js";
 import { initModels } from "./models.js";
+import { attachHub } from "./realtime.js";
 import { ensureDemo, startSimulator } from "./cricket/simulator.js";
 try {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
@@ -11,18 +12,20 @@ try {
     env.PORT,
     () => log.info({ port: env.PORT }, "API ready"),
   );
+  const hub = attachHub(server, env.WEB_ORIGIN);
   const stop = startSimulator(() =>
     log.error(
       "Delivery failed. Check replica set connectivity and transaction support.",
     ),
   );
   for (const signal of ["SIGTERM", "SIGINT"])
-    process.once(signal, () =>
+    process.once(signal, () => {
+      hub.close();
       server.close(async () => {
         await stop();
         await mongoose.disconnect();
-      }),
-    );
+      });
+    });
 } catch {
   log.error("Database startup failed. Check MongoDB and indexes.");
   process.exit(1);

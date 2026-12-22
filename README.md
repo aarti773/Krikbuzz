@@ -10,8 +10,8 @@ Krikbuzz is a mobile-first cricket match centre designed to bring live scores, b
 
 - Run a continuous T20 simulation with persistent delivery history and automatic innings and match transitions.
 
-- Open the match screen without signing in, check API connectivity and retry a failed connection.
-- Create a fan account, sign in and sign out using keyboard-accessible controls.
+- Follow the current delivery number without signing in. The browser reconnects automatically and requests missed deliveries.
+- Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
 - Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
 
 ## Tech Stack
@@ -19,7 +19,7 @@ Krikbuzz is a mobile-first cricket match centre designed to bring live scores, b
 | Layer | Tools |
 | --- | --- |
 | Web | React, Vite, Tailwind CSS |
-| API | Node.js, Express, Zod, bcrypt, JWT |
+| API | Node.js, Express, ws, Zod, bcrypt, JWT |
 | Data | MongoDB, Mongoose |
 | Shared code | TypeScript, npm workspaces |
 | Verification | ESLint, Vitest, Supertest, Playwright |
@@ -52,6 +52,12 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 
 ## API Reference
 
+### WebSocket
+
+Connect to `ws://localhost:4000/ws?matchId=demo&since=10` to receive deliveries after sequence 10, then live updates. Each JSON message includes `type: "ball"`, an increasing integer `seq` and the delivery details. Omit `since` to start at the live edge. Use `since=0` for full replay.
+
+### HTTP
+
 Send JSON request bodies. Authenticated requests use `Authorization: Bearer <token>`.
 
 | Method | Path | Input | Success |
@@ -76,8 +82,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
-| `npm.cmd test` | T20 scoring, simulator timing, transaction rollback, concurrent writes, recovery, authentication and match API contracts |
-| `npm.cmd run smoke` | Chrome signup, sign-out, login and keyboard submission at 360 px and 1280 px |
+| `npm.cmd test` | Scoring, persistence, authentication, match APIs, replay and a local 50-client WebSocket check |
+| `npm.cmd run smoke` | Chrome account flows, password visibility and live updates at 360 px and 1280 px, plus desktop reconnect recovery |
 
 ## Deployment
 
@@ -93,7 +99,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
 | Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
 | Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
-| Planned | Live scoreboard, WebSocket replay, predictions, leaderboard and chat |
+| Verified locally | WebSocket delivery, ordered replay and browser reconnection |
+| Planned | Live scoreboard, predictions, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

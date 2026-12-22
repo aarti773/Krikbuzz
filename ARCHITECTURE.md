@@ -71,9 +71,18 @@ An innings-ending ball stores its final scorecard. The next delivery starts the 
 
 GET /api/matches returns a matches array. Each snapshot includes the committed lastSeq, current scorecard and first innings when chasing. GET /api/matches/:id/balls captures lastSeq once and reads the interval (since, lastSeq] in indexed pages of 128. The server streams one JSON response with backpressure. A gap aborts the response to prevent silent data loss. Clients should resume from their last processed sequence because full history grows across cycles.
 
+## WebSocket delivery and recovery
+
+The browser reads the demo snapshot and subscribes with its lastSeq. The server registers each socket before reading the latest committed sequence. One indexed query every 200 ms per active hub checks the newest demo ball. This avoids per-fan polling and covers deliveries committed by the admin endpoint. The trade-off is recurring database reads and up to one polling interval of added delay under normal conditions.
+
+Each socket tracks its cursor and highest known sequence. A single replay reader uses the same ordered pages as HTTP. New commits extend its target during replay. A subscriber receives the next live ball directly only when caught up. The browser ignores duplicates and reconnects after a gap using its last processed sequence. Retry delays increase with jitter up to 15 seconds. A page refresh starts from a fresh snapshot.
+
+The hub pings every 15 seconds and terminates sockets that miss a heartbeat or exceed 512 KiB of queued output. Reconnection recovers from persisted deliveries. Invalid subscriptions close with code 1008. The initial feed is read-only and scoped to demo.
+
+The local 50-client test measures one tick from before the database transaction to receipt by each client on the same machine. Use `npm.cmd test -w api -- tests/realtime.test.ts --reporter=verbose --silent=false` after building to inspect latency. Sustained production load, slow links and hosting timeouts require separate verification.
+
 ## Planned match design
 
-- Register /ws?matchId=id&since=seq clients before reading the high-water mark. Replay strictly newer persisted rows in ascending pages, then drain buffered events with deduplication. Recover gaps from storage. Bound queues and use heartbeats and reconnect jitter.
 - Serialize prediction writes against an over guard. Lock on the first event including extras. Uniquely index match, cycle, innings, over and fan. Settle once with 10, 3 or 0 points and scope leaderboard totals by cycle.
 - Persist accepted chat with a match and time index. Apply a rolling five per ten seconds limit. Reject AI-blocked abuse with 422 and moderation outages with 503.
 - Queue commentary after committing each ball. Label fallback text. Compute statistics in code and constrain generated answers to verified facts. Refuse unsupported questions. No AI provider is connected.

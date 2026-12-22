@@ -1,16 +1,20 @@
 import { createRoot } from "react-dom/client";
+import { subscribe } from "./feed";
+import { Eye, EyeOff } from "lucide-react";
 import { useState, useEffect, type FormEvent } from "react";
 import { ArrowRight, Radio, RefreshCw, UserRound, Clock3 } from "lucide-react";
 import type { Session } from "@krikbuzz/shared";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL ?? "";
 function Account() {
+  const [visible, setVisible] = useState(false);
   const [join, setJoin] = useState(false);
   const [session, setSession] = useState<Session>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setVisible(false);
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setError("");
@@ -77,17 +81,27 @@ function Account() {
                 maxLength={254}
               />
             </label>
-            <label>
-              Password
+            <label htmlFor="password">Password</label>
+            <div className="relative">
               <input
+                id="password"
+                className="pr-12!"
                 name="password"
-                type="password"
+                type={visible ? "text" : "password"}
                 autoComplete={join ? "new-password" : "current-password"}
                 required
                 minLength={8}
                 maxLength={72}
               />
-            </label>
+              <button
+                type="button"
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-600"
+                aria-label={visible ? "Hide password" : "Show password"}
+                onClick={() => setVisible(!visible)}
+              >
+                {visible ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
             {join && <small>Use 8 or more characters, up to 72 bytes.</small>}
             {error && (
               <p role="alert" className="text-red-700 mt-3">
@@ -106,6 +120,7 @@ function Account() {
               className="underline font-bold"
               onClick={() => {
                 setJoin(!join);
+                setVisible(false);
                 setError("");
               }}
             >
@@ -118,36 +133,34 @@ function Account() {
   );
 }
 function Connection() {
-  const [state, set] = useState("Checking API");
-  async function check() {
-    set("Checking API");
-    try {
-      const r = await fetch(api + "/api/health", {
-        signal: AbortSignal.timeout(5000),
-      });
-      set(
-        r.ok && (await r.json()).status === "ok" ? "API online" : "API offline",
-      );
-    } catch {
-      set("API offline");
-    }
-  }
-  useEffect(() => {
-    void check();
-    const timer = setInterval(check, 30000);
-    return () => clearInterval(timer);
-  }, []);
+  const [state, set] = useState("Connecting");
+  const [seq, setSeq] = useState(0);
+  const [retry, setRetry] = useState(0);
+  useEffect(() => subscribe(api, set, setSeq), [retry]);
   return (
     <div className="flex items-center gap-2 text-sm">
       <span
         className={
           "size-2 rounded-full " +
-          (state === "API online" ? "bg-lime-300" : "bg-amber-300")
+          (state === "Connected" ? "bg-lime-300" : "bg-amber-300")
         }
       />
-      <span role="status">{state}</span>
-      {state === "API offline" && (
-        <button aria-label="Retry connection" onClick={check}>
+      <div>
+        <span role="status">{state}</span>
+        {seq > 0 && (
+          <small className="block text-right text-slate-300">
+            Delivery {seq}
+          </small>
+        )}
+      </div>
+      {state === "Reconnecting" && (
+        <button
+          aria-label="Retry connection"
+          onClick={() => {
+            set("Connecting");
+            setRetry(retry + 1);
+          }}
+        >
           <RefreshCw size={17} />
         </button>
       )}
@@ -175,8 +188,8 @@ function App() {
               <div className="tag text-lime-300">
                 <Clock3 size={16} /> T20 · Demo match
               </div>
-              <h2 className="mt-10">Awaiting first ball</h2>
-              <p>Scores will appear when play begins.</p>
+              <h2 className="mt-10">Demo match</h2>
+              <p>Live scorecard coming soon.</p>
             </section>
             <section className="panel p-6 sm:p-8">
               <h2 className="flex gap-3 items-center text-xl! mt-0!">
@@ -184,7 +197,7 @@ function App() {
                 Ball by ball
               </h2>
               <p className="border-t border-slate-200 pt-5 text-slate-600">
-                No deliveries yet. You can follow the match without signing in.
+                The delivery timeline is in development.
               </p>
             </section>
           </div>

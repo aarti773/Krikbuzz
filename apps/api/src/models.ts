@@ -24,6 +24,9 @@ export const Match = model(
       cycle: { type: Number, default: 1 },
       innings: { type: Number, default: 1 },
       lastSeq: { type: Number, default: 0 },
+      nextAt: { type: Date, default: () => new Date(0) },
+      scorecard: Schema.Types.Mixed,
+      firstInnings: Schema.Types.Mixed,
       totalRuns: { type: Number, default: 0 },
       wickets: { type: Number, default: 0 },
       legalBalls: { type: Number, default: 0 },
@@ -36,6 +39,38 @@ export const Match = model(
     { timestamps: true, optimisticConcurrency: true },
   ),
 );
+const ballSchema = new Schema(
+  {
+    matchId: { type: String, required: true },
+    seq: { type: Number, required: true, min: 1 },
+    cycle: Number,
+    innings: Number,
+    createdAt: Date,
+    over: Number,
+    ballInOver: Number,
+    batterIndex: Number,
+    bowlerIndex: Number,
+    legal: Boolean,
+    wide: Boolean,
+    noBall: Boolean,
+    wicket: Boolean,
+    freeHit: Boolean,
+    batterRuns: Number,
+    totalRuns: Number,
+    overComplete: Boolean,
+    inningsComplete: Boolean,
+    scoreAfter: {
+      runs: Number,
+      wickets: Number,
+      legalBalls: Number,
+      target: Number,
+    },
+    finalScorecard: Schema.Types.Mixed,
+  },
+  { versionKey: false },
+);
+ballSchema.index({ matchId: 1, seq: 1 }, { unique: true });
+export const Ball = model("Ball", ballSchema);
 export async function initModels() {
-  await Promise.all([User.init(), Match.init()]);
+  await Promise.all([User.init(), Match.init(), Ball.init()]);
 }

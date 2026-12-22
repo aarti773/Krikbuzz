@@ -13,7 +13,7 @@ flowchart LR
 
 npm workspaces share validation definitions and session types. apps/api/src/app.ts builds an Express app without binding a port. server.ts validates configuration and waits for database indexes before listening. local.mjs supplies a development database and random signing key. Tests use temporary replica sets.
 
-Users have a unique normalized email, display name, hidden bcrypt hash, role and timestamps. The unique index handles simultaneous signups. The Match model uses a string primary key with cycle, innings, lastSeq, totalRuns, legalBalls, wickets and status. It is an initial schema without a running simulator.
+Users have a unique normalized email, display name, hidden bcrypt hash, role and timestamps. The unique index handles simultaneous signups. The Match model uses a string primary key with cycle, innings, lastSeq, totalRuns, legalBalls, wickets and status.
 
 Public signup rejects unexpected properties and always assigns fan. Password hashing uses cost 12. Authenticated requests verify issuer, HS256 signature, expiry and subject, then load the current role from MongoDB. The admin guard is tested on a test-only route. The simulation endpoint is pending. Signing out clears browser memory. Issued tokens remain valid for up to 12 hours unless the signing key changes or the account is removed.
 
@@ -21,7 +21,7 @@ Helmet, configured CORS, bounded JSON bodies and shared per-IP throttling protec
 
 ## Database setup
 
-The local launcher lets contributors start Krikbuzz without sharing Atlas credentials, changing network access or consuming a shared cluster's storage. A single-node replica set supports the multi-document transactions planned for scoring. The existing Atlas account remains usable. Its connection and permissions have not been tested. A local single node cannot demonstrate production failover.
+The local launcher lets contributors start Krikbuzz without sharing Atlas credentials, changing network access or consuming a shared cluster's storage. A single-node replica set supports the multi-document transactions used for scoring. The existing Atlas account remains usable. Its connection and permissions have not been tested. A local single node cannot demonstrate production failover.
 
 ### Local development
 
@@ -53,15 +53,22 @@ The current API starts a listening server. A Vercel entry point must reuse datab
 
 ## T20 scoring
 
-`apps/api/src/cricket/scoring.ts` applies one outcome to a copy of the innings and returns the new state and a delivery record. The simulator and storage layer are pending. Player indices refer to positions in each team lineup. Five bowlers rotate by over.
+`apps/api/src/cricket/scoring.ts` applies one outcome to a copy of the innings and returns the new state and a delivery record. Player indices refer to positions in each team lineup. Five bowlers rotate by over.
 
 Overs and run rate use legal balls. Wides and no-balls add a penalty without advancing the over. Only completed bat runs affect strike within the over. A free hit persists through illegal deliveries. The innings ends at 120 legal balls, ten wickets or the chase target.
 
 The initial model supports ordinary bat runs, single wides, no-balls with bat runs and bowled dismissals. Byes, leg byes, multi-run wides and other dismissals are outside this simulation subset.
 
+## Simulator and persistence
+
+The API starts the demo loop after database initialization. No browser connection is required. Each tick samples a weighted outcome and schedules the next attempt after the transaction settles. The target interval is 2.5 seconds between starts. Failed attempts retry after 500 ms. A standalone MongoDB server cannot run these transactions.
+
+The match document holds the scorecard, lastSeq and nextAt. Writers check the deadline inside a transaction, update the match only at the expected sequence and insert a ball under a unique (matchId, seq) index. A conflict rolls back both writes. Retries check the deadline again using the original attempt time. This protects concurrent writes locally. Distributed leader election and clock coordination remain pending.
+
+An innings-ending ball stores its final scorecard. The next delivery starts the chase with a target of the first total plus one, or starts a new cycle after the chase. Sequence numbers continue across cycles. On restart the process resumes from the last commit without inventing deliveries for downtime. Monitor storage growth before hosting because delivery history has no expiry.
+
 ## Planned match design
 
-- Persist each demo delivery and the score update in one transaction. Use a unique index on matchId and seq, a conditional version update and a single producer. Never reset seq. Count legal balls separately from delivery events.
 - Serve GET /api/matches and GET /api/matches/:id/balls?since=seq. Register /ws?matchId=id&since=seq clients before reading the high-water mark. Replay strictly newer persisted rows in ascending pages, then drain buffered events with deduplication. Recover gaps from storage. Bound queues and use heartbeats and reconnect jitter.
 - Serialize prediction writes against an over guard. Lock on the first event including extras. Uniquely index match, cycle, innings, over and fan. Settle once with 10, 3 or 0 points and scope leaderboard totals by cycle.
 - Persist accepted chat with a match and time index. Apply a rolling five per ten seconds limit. Reject AI-blocked abuse with 422 and moderation outages with 503.

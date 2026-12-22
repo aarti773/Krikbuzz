@@ -4,9 +4,11 @@
 
 ## Overview
 
-Krikbuzz is a mobile-first cricket match centre designed to bring live scores, ball-by-ball coverage and fan interaction into one view. The current release includes the public match screen and fan accounts. Live scoring is planned.
+Krikbuzz is a mobile-first cricket match centre designed to bring live scores, ball-by-ball coverage and fan interaction into one view. The local backend runs a simulated T20 match. The public match screen supports fan accounts and awaits live score integration.
 
 ## Features
+
+- Run a continuous T20 simulation with persistent delivery history and automatic innings and match transitions.
 
 - Open the match screen without signing in, check API connectivity and retry a failed connection.
 - Create a fan account, sign in and sign out using keyboard-accessible controls.
@@ -41,7 +43,7 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 
 | Variable | Purpose |
 | --- | --- |
-| `MONGODB_URI` | Private connection string for a dedicated database |
+| `MONGODB_URI` | Private connection string for a dedicated database on a transaction-capable replica set |
 | `JWT_SECRET` | Random signing secret of at least 32 characters |
 | `WEB_ORIGIN` | Allowed browser origin, default `http://localhost:5173` |
 | `PORT` | API port, default `4000` |
@@ -69,7 +71,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
-| `npm.cmd test` | T20 scoring rules and statistics, plus authentication and role checks against isolated MongoDB |
+| `npm.cmd test` | T20 scoring, simulator timing, transaction rollback, concurrent writes, recovery and authentication |
 | `npm.cmd run smoke` | Chrome signup, sign-out, login and keyboard submission at 360 px and 1280 px |
 
 ## Deployment
@@ -84,7 +86,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | Working locally | Match view, API health, fan accounts and role checks |
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
-| Planned | Continuous simulation, live scores, delivery history, WebSocket replay, predictions, leaderboard and chat |
+| Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
+| Planned | Match APIs, live scoreboard, WebSocket replay, predictions, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

@@ -69,7 +69,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
-| `npm.cmd test` | API contracts, password hashing, concurrent signup, token and role checks against isolated MongoDB |
+| `npm.cmd test` | T20 scoring rules and statistics, plus authentication and role checks against isolated MongoDB |
 | `npm.cmd run smoke` | Chrome signup, sign-out, login and keyboard submission at 360 px and 1280 px |
 
 ## Deployment
@@ -83,6 +83,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Status | Scope |
 | --- | --- |
 | Working locally | Match view, API health, fan accounts and role checks |
+| Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
 | Planned | Continuous simulation, live scores, delivery history, WebSocket replay, predictions, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |

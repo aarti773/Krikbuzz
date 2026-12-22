@@ -51,6 +51,14 @@ For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADM
 
 The current API starts a listening server. A Vercel entry point must reuse database connections across requests and keep the local launcher out of production. The ₹0 hosting constraint rules out paid upgrades. [WebSocket connections close at the function duration limit](https://vercel.com/docs/functions/websockets). Reconnect and replay can restore clients, but continuous simulation without viewers remains unresolved. Free hosting capacity and AI quotas through 31 January 2027 are unverified.
 
+## T20 scoring
+
+`apps/api/src/cricket/scoring.ts` applies one outcome to a copy of the innings and returns the new state and a delivery record. The simulator and storage layer are pending. Player indices refer to positions in each team lineup. Five bowlers rotate by over.
+
+Overs and run rate use legal balls. Wides and no-balls add a penalty without advancing the over. Only completed bat runs affect strike within the over. A free hit persists through illegal deliveries. The innings ends at 120 legal balls, ten wickets or the chase target.
+
+The initial model supports ordinary bat runs, single wides, no-balls with bat runs and bowled dismissals. Byes, leg byes, multi-run wides and other dismissals are outside this simulation subset.
+
 ## Planned match design
 
 - Persist each demo delivery and the score update in one transaction. Use a unique index on matchId and seq, a conditional version update and a single producer. Never reset seq. Count legal balls separately from delivery events.

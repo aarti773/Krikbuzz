@@ -10,6 +10,7 @@ import jwt from "jsonwebtoken";
 import pino from "pino";
 import { login, signup, type Session } from "@krikbuzz/shared";
 import { User } from "./models.js";
+import { matchRoutes } from "./matches.js";
 export const log = pino();
 const issuer = "krikbuzz";
 const dummy = bcrypt.hashSync("unavailable", 12);
@@ -54,6 +55,7 @@ export function createApp(secret: string, origin: string) {
   app.disable("x-powered-by");
   app.use(helmet(), cors({ origin }), express.json({ limit: "8kb" }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.use("/api/matches", matchRoutes(authenticate(secret), adminOnly));
   app.get("/api/auth/me", authenticate(secret), (_req, res) =>
     res.json({ user: res.locals.user }),
   );
@@ -104,7 +106,7 @@ export function createApp(secret: string, origin: string) {
     });
   }
   const errors: ErrorRequestHandler = (err, _req, res, _next) => {
-    void _next;
+    if (res.headersSent || res.destroyed) return _next(err);
     if (err.code === 11000)
       return res.status(409).json({ error: "Email already registered" });
     if (err.status === 400 || err.status === 413)

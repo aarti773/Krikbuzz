@@ -60,6 +60,11 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | POST | `/api/auth/signup` | `email`, `password`, `name` | 201 · `{token, user}` |
 | POST | `/api/auth/login` | `email`, `password` | 200 · `{token, user}` |
 | GET | `/api/auth/me` | Bearer token | 200 · `{user}` |
+| GET | `/api/matches` | None | 200 · `{matches}` with scores, player statistics and `lastSeq` |
+| GET | `/api/matches/:id/balls` | Optional `?since=seq` | 200 · `{balls}` in ascending sequence order |
+| POST | `/api/matches/:id/simulate` | Admin bearer token | 200 · `{matchId, nextAt}` |
+
+For the demo match, use `/api/matches/demo/balls?since=10` to fetch deliveries after sequence 10. Omitting `since` requests the entire history. Invalid cursors return 400 and unknown matches return 404. The admin endpoint advances the simulator only when a delivery is due. Fans receive 403.
 
 A user contains `id`, `email`, `name` and `role`. Signup assigns the fan role. Passwords require at least eight characters and at most 72 UTF-8 bytes. Common errors include invalid input (400), failed authentication (401), duplicate email (409) and throttling (429).
 
@@ -71,7 +76,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
-| `npm.cmd test` | T20 scoring, simulator timing, transaction rollback, concurrent writes, recovery and authentication |
+| `npm.cmd test` | T20 scoring, simulator timing, transaction rollback, concurrent writes, recovery, authentication and match API contracts |
 | `npm.cmd run smoke` | Chrome signup, sign-out, login and keyboard submission at 360 px and 1280 px |
 
 ## Deployment
@@ -87,7 +92,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Working locally | Match view, API health, fan accounts and role checks |
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
 | Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
-| Planned | Match APIs, live scoreboard, WebSocket replay, predictions, leaderboard and chat |
+| Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
+| Planned | Live scoreboard, WebSocket replay, predictions, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

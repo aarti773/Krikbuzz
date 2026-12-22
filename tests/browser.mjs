@@ -29,14 +29,59 @@ try {
     page.setDefaultTimeout(8000);
     await page.goto("http://localhost:5173");
     await page.getByText("Connected").waitFor();
-    await advance(new Date(width * 10000), { kind: "wide" });
-    await page.getByText(width === 360 ? "Delivery 1" : "Delivery 2").waitFor();
+    const score = page.getByTestId("score");
+    const start = width === 360 ? 0 : 2;
+    assert.equal(await score.innerText(), start + "/0");
+    if (!start)
+      await page.getByText("Waiting for the first delivery.").waitFor();
+    let now = width * 10000;
+    const play = (kind, runs = 0) =>
+      advance(new Date((now += 2500)), { kind, runs });
+    await play("wide");
+    await page.getByText("Delivery " + (start + 1)).waitFor();
+    assert.equal(await score.innerText(), start + 1 + "/0");
+    hub.close();
+    await page.getByText("Reconnecting").waitFor();
+    await page.getByText(/Last known score/).waitFor();
+    await play("bat", 1);
+    hub = attachHub(api, "http://localhost:5173");
+    await page.getByText("Delivery " + (start + 2)).waitFor();
+    assert.equal(await score.innerText(), start + 2 + "/0");
+    assert.equal(await page.getByRole("listitem").count(), start + 2);
+    await page.getByRole("button", { name: "Scorecard" }).click();
+    assert.equal(await page.getByRole("table").count(), 2);
+    assert.equal(
+      await page
+        .locator("table")
+        .first()
+        .locator("tbody td")
+        .first()
+        .innerText(),
+      "1",
+    );
+    assert.equal(
+      await page.locator("table").last().locator("tbody td").nth(1).innerText(),
+      String(start + 2),
+    );
+    assert(
+      await page.evaluate(() =>
+        [...document.querySelectorAll(".panel")].every(
+          (p) => p.scrollWidth <= p.clientWidth,
+        ),
+      ),
+    );
+    if (process.env.SCREENSHOT)
+      await page.screenshot({ path: process.env.SCREENSHOT + width + ".png" });
+    await page.getByRole("button", { name: "Ball by ball" }).click();
     if (width === 1280) {
-      hub.close();
-      await page.getByText("Reconnecting").waitFor();
-      await advance(new Date(width * 10000 + 2500), { kind: "wide" });
-      hub = attachHub(api, "http://localhost:5173");
-      await page.getByText("Delivery 3").waitFor();
+      for (let i = 0; i < 10; i++) await play("bowled");
+      await play("bat", 6);
+      await page.getByText(/Delhi Kites won/).waitFor();
+      assert.equal(await score.innerText(), "6/0");
+      await play("bat", 4);
+      await page.getByText(/Simulation #2/).waitFor();
+      assert.equal(await score.innerText(), "4/0");
+      assert.equal(await page.getByRole("listitem").count(), 1);
     }
     await page.getByText("Create account").click();
     await page.getByLabel("Display name").fill("Fan");

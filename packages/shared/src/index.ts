@@ -1,4 +1,5 @@
 import { z } from "zod";
+export * from "./scoring.js";
 export const login = z
   .object({
     email: z.string().trim().max(254).email().toLowerCase(),

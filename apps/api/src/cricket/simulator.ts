@@ -6,7 +6,7 @@ import {
   score,
   type Outcome,
   type Innings,
-} from "./scoring.js";
+} from "@krikbuzz/shared";
 
 const interval = 2500;
 function draw(): Outcome {

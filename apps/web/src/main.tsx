@@ -1,8 +1,9 @@
 import { createRoot } from "react-dom/client";
-import { subscribe } from "./feed";
+import { Scoreboard } from "./Scoreboard";
+import { subscribe, type Board } from "./feed";
 import { Eye, EyeOff } from "lucide-react";
 import { useState, useEffect, type FormEvent } from "react";
-import { ArrowRight, Radio, RefreshCw, UserRound, Clock3 } from "lucide-react";
+import { ArrowRight, RefreshCw, UserRound } from "lucide-react";
 import type { Session } from "@krikbuzz/shared";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL ?? "";
@@ -132,42 +133,12 @@ function Account() {
     </section>
   );
 }
-function Connection() {
-  const [state, set] = useState("Connecting");
-  const [seq, setSeq] = useState(0);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => subscribe(api, set, setSeq), [retry]);
-  return (
-    <div className="flex items-center gap-2 text-sm">
-      <span
-        className={
-          "size-2 rounded-full " +
-          (state === "Connected" ? "bg-lime-300" : "bg-amber-300")
-        }
-      />
-      <div>
-        <span role="status">{state}</span>
-        {seq > 0 && (
-          <small className="block text-right text-slate-300">
-            Delivery {seq}
-          </small>
-        )}
-      </div>
-      {state === "Reconnecting" && (
-        <button
-          aria-label="Retry connection"
-          onClick={() => {
-            set("Connecting");
-            setRetry(retry + 1);
-          }}
-        >
-          <RefreshCw size={17} />
-        </button>
-      )}
-    </div>
-  );
-}
 function App() {
+  const [state, set] = useState("Connecting");
+  const [board, update] = useState<Board>();
+  const seq = board?.lastSeq ?? 0;
+  const [retry, setRetry] = useState(0);
+  useEffect(() => subscribe(api, set, update), [retry]);
   return (
     <>
       <header>
@@ -175,7 +146,33 @@ function App() {
           <strong className="italic text-3xl tracking-tighter">
             krik<span className="text-lime-300">buzz</span>
           </strong>
-          <Connection />
+          <div className="flex items-center gap-2 text-sm">
+            <span
+              className={
+                "size-2 rounded-full " +
+                (state === "Connected" ? "bg-lime-300" : "bg-amber-300")
+              }
+            />
+            <div>
+              <span role="status">{state}</span>
+              {seq > 0 && (
+                <small className="block text-right text-slate-300">
+                  Delivery {seq}
+                </small>
+              )}
+            </div>
+            {state === "Reconnecting" && (
+              <button
+                aria-label="Retry connection"
+                onClick={() => {
+                  set("Connecting");
+                  setRetry(retry + 1);
+                }}
+              >
+                <RefreshCw size={17} />
+              </button>
+            )}
+          </div>
         </div>
       </header>
       <main className="wrap py-8 sm:py-14">
@@ -183,24 +180,15 @@ function App() {
           Match centre
         </h1>
         <div className="grid gap-6 lg:grid-cols-[1fr_360px] items-start">
-          <div className="grid gap-6">
-            <section className="pitch p-6 sm:p-9">
-              <div className="tag text-lime-300">
-                <Clock3 size={16} /> T20 · Demo match
-              </div>
-              <h2 className="mt-10">Demo match</h2>
-              <p>Live scorecard coming soon.</p>
-            </section>
-            <section className="panel p-6 sm:p-8">
-              <h2 className="flex gap-3 items-center text-xl! mt-0!">
-                <Radio aria-hidden />
-                Ball by ball
-              </h2>
-              <p className="border-t border-slate-200 pt-5 text-slate-600">
-                The delivery timeline is in development.
-              </p>
-            </section>
-          </div>
+          {board ? (
+            <Scoreboard board={board} connected={state === "Connected"} />
+          ) : (
+            <p role="status">
+              {state === "Reconnecting"
+                ? "Score unavailable. Retrying…"
+                : "Loading scorecard…"}
+            </p>
+          )}
           <Account />
         </div>
       </main>

@@ -1,4 +1,15 @@
 export type Runs = 0 | 1 | 2 | 3 | 4 | 6;
+export type BallEvent = ReturnType<typeof score>["delivery"] & {
+  seq: number;
+  cycle: number;
+  innings: number;
+  scoreAfter: {
+    runs: number;
+    wickets: number;
+    legalBalls: number;
+    target: number | null;
+  };
+};
 export type Outcome =
   { kind: "bat" | "noBall"; runs: Runs } | { kind: "wide" | "bowled" };
 

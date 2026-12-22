@@ -1,7 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import { pipeline } from "node:stream/promises";
 import { Match, Ball } from "./models.js";
-import { overDisplay, runRate } from "./cricket/scoring.js";
+import { overDisplay, runRate } from "@krikbuzz/shared";
 import { advance } from "./cricket/simulator.js";
 
 export function parseSince(value: unknown) {

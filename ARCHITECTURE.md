@@ -53,7 +53,9 @@ The current API starts a listening server. A Vercel entry point must reuse datab
 
 ## T20 scoring
 
-`apps/api/src/cricket/scoring.ts` applies one outcome to a copy of the innings and returns the new state and a delivery record. Player indices refer to positions in each team lineup. Five bowlers rotate by over.
+`packages/shared/src/scoring.ts` applies one outcome to a copy of the innings and returns the new state and a delivery record. Player indices refer to positions in each team lineup. Five bowlers rotate by over. The browser maps bowling indices 0–4 to the last five players of the fielding team. Team and player names are fictional.
+
+The browser loads up to 30 recent deliveries through the snapshot sequence and excludes earlier innings. It applies subsequent WebSocket deliveries with the shared scoring engine, checking runs, wickets and legal balls against each persisted result. A mismatch triggers a fresh snapshot. Only the backend writes scores.
 
 Overs and run rate use legal balls. Wides and no-balls add a penalty without advancing the over. Only completed bat runs affect strike within the over. A free hit persists through illegal deliveries. The innings ends at 120 legal balls, ten wickets or the chase target.
 

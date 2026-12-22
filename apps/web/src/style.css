@@ -24,7 +24,68 @@ header,
 }
 .pitch {
   background: #102f49 url(/ground.svg) bottom center/100% auto no-repeat;
-  padding-bottom: clamp(110px, 18vw, 192px);
+  padding-bottom: clamp(94px, 19vw, 186px) !important;
+}
+.chip {
+  display: inline-grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  padding: 0 5px;
+  border-radius: 100px;
+  background: #e9eff3;
+  color: #183449;
+  font-size: 12px;
+  font-weight: 700;
+}
+.chip.out {
+  background: #bd2340;
+  color: white;
+}
+.chip.extra {
+  background: #ffda8b;
+}
+.chip.boundary {
+  background: #bcf469;
+}
+.chip.empty {
+  background: transparent;
+  border: 1px dashed #8da6ba;
+}
+.switch {
+  padding: 17px 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #506579;
+  border-bottom: 3px solid transparent;
+}
+.switch[aria-pressed="true"] {
+  color: #10634f;
+  border-color: #13805d;
+}
+.figures table {
+  width: 100%;
+  text-align: right;
+  font-size: clamp(12px, 2vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.figures th:first-child,
+caption {
+  text-align: left;
+}
+.figures caption {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 20px 0 8px;
+}
+.figures td,
+.figures th {
+  padding: 10px 1px;
+  border-bottom: 1px solid #e7edf0;
+}
+.figures small {
+  display: block;
+  color: #a52540;
 }
 .tag {
   display: flex;

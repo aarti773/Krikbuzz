@@ -4,13 +4,13 @@
 
 ## Overview
 
-Krikbuzz is a mobile-first cricket match centre designed to bring live scores, ball-by-ball coverage and fan interaction into one view. The local backend runs a simulated T20 match. The public match screen supports fan accounts and awaits live score integration.
+Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follow Mumbai Waves and Delhi Kites from the opening delivery through the chase, with live scores, player statistics and a ball-by-ball timeline.
 
 ## Features
 
-- Run a continuous T20 simulation with persistent delivery history and automatic innings and match transitions.
-
-- Follow the current delivery number without signing in. The browser reconnects automatically and requests missed deliveries.
+- Follow the score, run rate, current over and chase requirements without signing in.
+- Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
+- Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
 - Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
 
@@ -83,7 +83,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
 | `npm.cmd test` | Scoring, persistence, authentication, match APIs, replay and a local 50-client WebSocket check |
-| `npm.cmd run smoke` | Chrome account flows, password visibility and live updates at 360 px and 1280 px, plus desktop reconnect recovery |
+| `npm.cmd run smoke` | Chrome account flows, scorecards and reconnect recovery at 360 px and 1280 px, plus desktop chase and cycle transitions |
 
 ## Deployment
 
@@ -99,8 +99,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
 | Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
 | Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
-| Verified locally | WebSocket delivery, ordered replay and browser reconnection |
-| Planned | Live scoreboard, predictions, leaderboard and chat |
+| Verified locally | WebSocket delivery, ordered replay, browser reconnection, live scoreboard, player figures and timeline |
+| Planned | Predictions, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

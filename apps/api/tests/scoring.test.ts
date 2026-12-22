@@ -6,7 +6,7 @@ import {
   overDisplay,
   runRate,
   type Outcome,
-} from "../src/cricket/scoring";
+} from "@krikbuzz/shared";
 
 const dot = { kind: "bat", runs: 0 } as const;
 const single = { kind: "bat", runs: 1 } as const;

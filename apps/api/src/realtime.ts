@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { Ball, Match } from "./models.js";
 import { deliveries, parseSince } from "./matches.js";
+import { chatEvents } from "./chat.js";
 
 type Peer = { cursor: number; through: number; busy: boolean; alive: boolean };
 function send(ws: WebSocket, text: string) {
@@ -40,6 +41,12 @@ export function attachHub(server: Server, origin: string) {
     perMessageDeflate: false,
   });
   const peers = new Map<WebSocket, Peer>();
+  function broadcast(message: { matchId: string }) {
+    if (message.matchId !== "demo") return;
+    const text = JSON.stringify({ type: "chat", message });
+    for (const ws of peers.keys()) send(ws, text);
+  }
+  chatEvents.on("accepted", broadcast);
   hub.on("connection", (ws, req) => {
     ws.on("error", () => ws.terminate());
     ws.on("close", () => peers.delete(ws));
@@ -112,6 +119,7 @@ export function attachHub(server: Server, origin: string) {
     }
   }, 15000);
   function close() {
+    chatEvents.off("accepted", broadcast);
     clearInterval(poll);
     clearInterval(heartbeat);
     for (const ws of hub.clients) ws.terminate();

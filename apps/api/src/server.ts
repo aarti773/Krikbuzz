@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { env } from "./config.js";
+import { groqModerator } from "./chat.js";
 import { createApp, log } from "./app.js";
 import { initModels } from "./models.js";
 import { attachHub } from "./realtime.js";
@@ -8,10 +9,11 @@ try {
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
   await initModels();
   await ensureDemo();
-  const server = createApp(env.JWT_SECRET, env.WEB_ORIGIN).listen(
-    env.PORT,
-    () => log.info({ port: env.PORT }, "API ready"),
-  );
+  const server = createApp(
+    env.JWT_SECRET,
+    env.WEB_ORIGIN,
+    groqModerator(env.GROQ_API_KEY),
+  ).listen(env.PORT, () => log.info({ port: env.PORT }, "API ready"));
   const hub = attachHub(server, env.WEB_ORIGIN);
   const stop = startSimulator(() =>
     log.error(

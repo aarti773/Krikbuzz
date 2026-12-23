@@ -11,6 +11,7 @@ const parsed = z
     WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     JWT_SECRET: z.string().min(32),
+    GROQ_API_KEY: z.string().trim().optional(),
   })
   .safeParse(process.env);
 if (!parsed.success)

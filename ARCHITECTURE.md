@@ -105,8 +105,15 @@ The public leaderboard sums scored picks per user across both innings. It awards
 
 The browser uses over and innings completion events in the existing WebSocket feed to refresh the public leaderboard and authenticated prediction history over HTTP. Reconnection also refreshes results. This avoids broadcasting private picks. At higher traffic, simultaneous reads at over boundaries could require caching the public aggregation per completed over.
 
+## Fan chat
+
+To enable posting locally, create a free [Groq API key](https://console.groq.com/keys), set GROQ_API_KEY in the ignored root .env file and restart the API. Never use a VITE_ prefix. Local mode supplies its own database and JWT configuration. Without a key, history stays available and posting is disabled.
+
+MongoDB atomically prunes timestamps older than the rolling ten-second window and reserves one of five slots on the authenticated user document. Valid attempts consume a slot before moderation, including blocked messages and outages. The API filters obvious abuse and markup, then sends the message text to Groq's GPT OSS Safeguard 20B with a classification policy. Only a complete ALLOW result can be saved. Timeouts, unexpected output and provider errors fail closed. Automated tests use simulated responses and consume no external quota.
+
+Messages are indexed by matchId, createdAt and _id. After persistence, the process broadcasts the public fields to demo sockets. The browser renders text through React, merges by message ID and reloads the latest 50 on reconnect. History spans cycles. Cross-instance fan-out is pending.
+
 ## Planned match design
 
-- Persist accepted chat with a match and time index. Apply a rolling five per ten seconds limit. Reject AI-blocked abuse with 422 and moderation outages with 503.
 - Queue commentary after committing each ball. Label fallback text. Compute statistics in code and constrain generated answers to verified facts. Refuse unsupported questions. No AI provider is connected.
 - Later use Redis pub/sub for fan-out and a fenced producer lease across instances. Replay from MongoDB after Redis loss. At 100,000 fans socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks. A 500-byte event every 2.5 seconds would average 20 MB/s before overhead. This is an estimate, not a measured capacity.

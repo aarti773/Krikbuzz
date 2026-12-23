@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { Chat, useChat } from "./Chat";
 import { Results } from "./Results";
 import { Scoreboard } from "./Scoreboard";
 import { subscribe, type Board } from "./feed";
@@ -263,7 +264,11 @@ function App() {
   const [board, update] = useState<Board>();
   const seq = board?.lastSeq ?? 0;
   const [retry, setRetry] = useState(0);
-  useEffect(() => subscribe(api, set, update), [retry]);
+  const chat = useChat(api, state === "Connected");
+  useEffect(
+    () => subscribe(api, set, update, chat.receive),
+    [retry, chat.receive],
+  );
   return (
     <>
       <header>
@@ -305,7 +310,13 @@ function App() {
         <h1 className="sr-only">Match centre</h1>
         <div className="centre">
           {board ? (
-            <Scoreboard board={board} connected={state === "Connected"} />
+            <Scoreboard
+              board={board}
+              connected={state === "Connected"}
+              chat={
+                <Chat key={session?.user.id} chat={chat} session={session} />
+              }
+            />
           ) : (
             <p role="status">
               {state === "Reconnecting"

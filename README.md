@@ -11,6 +11,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 - Follow the score, run rate, current over and chase requirements without signing in.
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
+- Read recent fan messages in the match centre. Signed-in fans can post when moderation is configured and available.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
 - Pick a runs range for the next over. Each fan gets one pick, which closes on the first delivery, including a wide or no-ball.
 - Review your picks and actual over totals in **My Predictions**. The live leaderboard awards 10 points for an exact range, 3 for a neighbouring range and 0 otherwise.
@@ -50,13 +51,14 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 | `WEB_ORIGIN` | Allowed browser origin, default `http://localhost:5173` |
 | `PORT` | API port, default `4000` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional, only for [admin provisioning](ARCHITECTURE.md#admin-provisioning) |
+| `GROQ_API_KEY` | Server-only key for [chat moderation](ARCHITECTURE.md#fan-chat). Omit for read-only chat. |
 | `VITE_API_URL` | Public API origin at web build time. Omit for the local proxy |
 
 ## API Reference
 
 ### WebSocket
 
-Connect to `ws://localhost:4000/ws?matchId=demo&since=10` to receive deliveries after sequence 10, then live updates. Each JSON message includes `type: "ball"`, an increasing integer `seq` and the delivery details. Omit `since` to start at the live edge. Use `since=0` for full replay.
+Connect to `ws://localhost:4000/ws?matchId=demo&since=10` to receive deliveries after sequence 10, then live updates. Ball events include `type: "ball"`, an increasing integer `seq` and the delivery details. Omit `since` to start at the live edge. Use `since=0` for full ball replay. Chat events carry `type: "chat"` and `message` independently of the ball sequence.
 
 ### HTTP
 
@@ -74,6 +76,10 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | POST | `/api/matches/:id/predictions` | Bearer token, `innings`, `over`, `bucket`, optional `cycle` | 201 · `{prediction}` |
 | GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{cycle, predictions}` for the signed-in fan |
 | GET | `/api/matches/:id/leaderboard` | None | 200 · `{cycle, leaderboard}` with ranks and points across both innings |
+| GET | `/api/matches/:id/chat` | None | 200 · `{messages, enabled}` with the latest 50 messages |
+| POST | `/api/matches/:id/chat` | Bearer token, `text` (1–280 characters) | 201 · `{message}` |
+
+Chat permits five valid submission attempts per fan in ten seconds. Blocked content returns 422, excess requests return 429 and unavailable moderation returns 503.
 
 Prediction overs are numbered 1–20. Choose `0-5`, `6-10` or `11+`. Invalid input returns 400. Duplicate, late and out-of-window picks return 409.
 
@@ -110,8 +116,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Verified locally | WebSocket delivery, ordered replay, browser reconnection, live scoreboard, player figures and timeline |
 | Verified locally | Prediction submission, saved picks and over locking |
 | Verified locally | Automatic prediction scoring, personal results and live match rankings |
-| Planned | Fan chat |
-| Planned | AI commentary, match Q&A, moderation and innings summaries |
+| Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
+| Planned | AI commentary, match Q&A and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |
 

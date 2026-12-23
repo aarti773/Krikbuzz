@@ -6,6 +6,7 @@ export const User = model(
       email: { type: String, required: true, unique: true },
       name: { type: String, required: true },
       passwordHash: { type: String, required: true, select: false },
+      chatAttempts: { type: [Date], select: false, default: undefined },
       role: {
         type: String,
         enum: ["fan", "admin"],
@@ -98,8 +99,26 @@ predictionSchema.index(
   { unique: true },
 );
 export const Prediction = model("Prediction", predictionSchema);
+const chatSchema = new Schema(
+  {
+    matchId: { type: String, required: true },
+    userId: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      ref: "User",
+      select: false,
+    },
+    name: { type: String, required: true },
+    text: { type: String, required: true, maxlength: 280 },
+    createdAt: { type: Date, required: true, default: Date.now },
+  },
+  { versionKey: false },
+);
+chatSchema.index({ matchId: 1, createdAt: -1, _id: -1 });
+export const Chat = model("Chat", chatSchema);
 export async function initModels() {
   await Promise.all([
+    Chat.init(),
     User.init(),
     Match.init(),
     Ball.init(),

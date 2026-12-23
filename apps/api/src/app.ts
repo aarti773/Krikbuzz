@@ -11,6 +11,7 @@ import pino from "pino";
 import { login, signup, type Session } from "@krikbuzz/shared";
 import { User } from "./models.js";
 import { matchRoutes } from "./matches.js";
+import type { Moderator } from "./chat.js";
 export const log = pino();
 const issuer = "krikbuzz";
 const dummy = bcrypt.hashSync("unavailable", 12);
@@ -50,12 +51,19 @@ export const adminOnly: RequestHandler = (_req, res, next) => {
     return res.status(403).json({ error: "Administrator required" });
   next();
 };
-export function createApp(secret: string, origin: string) {
+export function createApp(
+  secret: string,
+  origin: string,
+  moderate?: Moderator,
+) {
   const app = express();
   app.disable("x-powered-by");
   app.use(helmet(), cors({ origin }), express.json({ limit: "8kb" }));
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
-  app.use("/api/matches", matchRoutes(authenticate(secret), adminOnly));
+  app.use(
+    "/api/matches",
+    matchRoutes(authenticate(secret), adminOnly, moderate),
+  );
   app.get("/api/auth/me", authenticate(secret), (_req, res) =>
     res.json({ user: res.locals.user }),
   );

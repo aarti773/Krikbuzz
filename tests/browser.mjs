@@ -18,6 +18,7 @@ try {
   api = createApp(
     randomBytes(32).toString("hex"),
     "http://localhost:5173",
+    async (text) => (text === "blocked fixture" ? "BLOCK" : "ALLOW"),
   ).listen(4000, "127.0.0.1");
   await once(api, "listening");
   hub = attachHub(api, "http://localhost:5173");
@@ -41,7 +42,7 @@ try {
     await page.getByText("Delivery " + (start + 1)).waitFor();
     assert.equal(await score.innerText(), start + 1 + "/0");
     hub.close();
-    await page.getByText("Reconnecting").waitFor();
+    await page.getByText("Reconnecting", { exact: true }).waitFor();
     await page.getByText(/Last known score/).waitFor();
     await play("bat", 1);
     hub = attachHub(api, "http://localhost:5173");
@@ -139,6 +140,20 @@ try {
         }
         await second.getByRole("button", { name: "My Predictions" }).click();
         await second.getByText("+3 pts", { exact: true }).waitFor();
+        for (const tab of [page, second])
+          await tab.getByRole("button", { name: "Fan chat" }).click();
+        const composer = page.getByLabel("Chat message");
+        await composer.fill("Great over!");
+        await composer.press("Enter");
+        for (const tab of [page, second])
+          await tab.getByText("Great over!", { exact: true }).waitFor();
+        await composer.fill("blocked fixture");
+        await composer.press("Enter");
+        await page.getByText("Message blocked by chat moderation.").waitFor();
+        assert.equal(await second.getByText("blocked fixture").count(), 0);
+        await second.reload();
+        await second.getByRole("button", { name: "Fan chat" }).click();
+        await second.getByText("Great over!", { exact: true }).waitFor();
         await second.close();
         await page.getByRole("button", { name: "11+" }).click();
         await page.getByText(/Prediction saved · 11/).waitFor();

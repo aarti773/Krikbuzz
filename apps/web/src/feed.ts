@@ -4,6 +4,7 @@ import {
   type Innings,
   type BallEvent,
 } from "@krikbuzz/shared";
+import type { Message } from "./Chat";
 export type Board = {
   cycle: number;
   innings: number;
@@ -49,6 +50,7 @@ export function subscribe(
   api: string,
   status: (value: string) => void,
   update: (board: Board) => void,
+  onChat: (message: Message) => void,
 ) {
   let board: Board | undefined;
   let socket: WebSocket | undefined, timer: number | undefined;
@@ -108,6 +110,10 @@ export function subscribe(
         if (stopped || ws.readyState !== WebSocket.OPEN) return;
         try {
           const ball = JSON.parse(event.data);
+          if (ball.type === "chat") {
+            onChat(ball.message);
+            return;
+          }
           if (ball.type !== "ball" || ball.seq <= cursor!) return;
           if (ball.seq !== cursor! + 1) {
             ws.close();

@@ -5,6 +5,7 @@ import { overDisplay, runRate } from "@krikbuzz/shared";
 import { advance } from "./cricket/simulator.js";
 import { predict, myPicks } from "./predictions.js";
 import { leaderboard } from "./standings.js";
+import { chatRoutes, type Moderator } from "./chat.js";
 
 export function parseSince(value: unknown) {
   if (value === undefined) return 0;
@@ -47,12 +48,17 @@ async function* history(matchId: string, since: number, through: number) {
   yield prefix === "," ? "]}" : '{"balls":[]}';
 }
 
-export function matchRoutes(auth: RequestHandler, admin: RequestHandler) {
+export function matchRoutes(
+  auth: RequestHandler,
+  admin: RequestHandler,
+  moderate?: Moderator,
+) {
   const router = Router();
   router.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
     next();
   });
+  router.use("/:id/chat", chatRoutes(auth, moderate));
   router.get("/", async (_req, res) => {
     const matches = await Match.find().sort({ _id: 1 }).lean();
     res.json({

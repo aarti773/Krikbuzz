@@ -13,6 +13,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
 - Pick a runs range for the next over. Each fan gets one pick, which closes on the first delivery, including a wide or no-ball.
+- Review your picks and actual over totals in **My Predictions**. The live leaderboard awards 10 points for an exact range, 3 for a neighbouring range and 0 otherwise.
 - Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
 
 ## Tech Stack
@@ -71,7 +72,8 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | GET | `/api/matches/:id/balls` | Optional `?since=seq` | 200 · `{balls}` in ascending sequence order |
 | POST | `/api/matches/:id/simulate` | Admin bearer token | 200 · `{matchId, nextAt}` |
 | POST | `/api/matches/:id/predictions` | Bearer token, `innings`, `over`, `bucket`, optional `cycle` | 201 · `{prediction}` |
-| GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{predictions}` for the signed-in fan in this match cycle |
+| GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{cycle, predictions}` for the signed-in fan |
+| GET | `/api/matches/:id/leaderboard` | None | 200 · `{cycle, leaderboard}` with ranks and points across both innings |
 
 Prediction overs are numbered 1–20. Choose `0-5`, `6-10` or `11+`. Invalid input returns 400. Duplicate, late and out-of-window picks return 409.
 
@@ -107,7 +109,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
 | Verified locally | WebSocket delivery, ordered replay, browser reconnection, live scoreboard, player figures and timeline |
 | Verified locally | Prediction submission, saved picks and over locking |
-| Planned | Prediction scoring, leaderboard and chat |
+| Verified locally | Automatic prediction scoring, personal results and live match rankings |
+| Planned | Fan chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

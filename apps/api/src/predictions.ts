@@ -20,9 +20,10 @@ export const myPicks: RequestHandler = async (req, res) => {
     cycle: match.cycle,
     userId: res.locals.user.id,
   })
-    .select("cycle innings over bucket status points -_id")
+    .sort({innings:-1,over:-1})
+    .select("cycle innings over bucket status points actualRuns actualBucket -_id")
     .lean();
-  res.json({ predictions });
+  res.json({ predictions,cycle:match.cycle });
 };
 export const predict: RequestHandler = async (req, res) => {
   const parsed = input.safeParse(req.body);

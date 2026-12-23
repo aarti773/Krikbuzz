@@ -102,6 +102,47 @@ try {
         await page.getByRole("button", { name: "6-10" }).click();
       await page.getByText(/Prediction saved/).waitFor();
       assert(await page.getByRole("button", { name: "11+" }).isDisabled());
+      await page.getByRole("button", { name: "My Predictions" }).click();
+      await page.getByText("Pending", { exact: true }).waitFor();
+      if (width === 1280 && action === "Sign in") {
+        const second = await browser.newPage({
+          viewport: { width: 360, height: 800 },
+        });
+        second.setDefaultTimeout(8000);
+        await second.goto("http://localhost:5173");
+        await second.getByText("Connected").waitFor();
+        await second.getByText("Create account").click();
+        await second.getByLabel("Display name").fill("Visitor");
+        await second.getByLabel("Email address").fill("visitor@example.org");
+        const input = second.getByLabel("Password", { exact: true });
+        await input.fill(randomBytes(16).toString("hex"));
+        await input.press("Enter");
+        await second.getByRole("button", { name: "0-5" }).click();
+        await second.getByText(/Prediction saved/).waitFor();
+        for (let i = 0; i < 5; i++) await play("bat", 0);
+        for (let i = 0; i < 6; i++) await play("bat", 1);
+        await page.getByText("Pick 6-10 · Actual 6 runs").waitFor();
+        await page.getByText("+10 pts", { exact: true }).waitFor();
+        await page.getByRole("button", { name: "Leaderboard" }).click();
+        for (const tab of [page, second]) {
+          await tab.getByText("10 pts", { exact: true }).waitFor();
+          await tab.getByText("3 pts", { exact: true }).waitFor();
+          assert.deepEqual(
+            await tab.locator(".result-row b").allTextContents(),
+            ["#1", "#2"],
+          );
+          assert(
+            await tab.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+        }
+        await second.getByRole("button", { name: "My Predictions" }).click();
+        await second.getByText("+3 pts", { exact: true }).waitFor();
+        await second.close();
+        await page.getByRole("button", { name: "11+" }).click();
+        await page.getByText(/Prediction saved · 11/).waitFor();
+      }
       if (process.env.SCREENSHOT) {
         await page.evaluate(() => window.scrollTo(0, 0));
         await page.screenshot({

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { settle, recoverCurrentPicks } from "../standings.js";
 import { Ball, Match } from "../models.js";
 import {
   finished,
@@ -37,6 +38,7 @@ export async function ensureDemo() {
     { $setOnInsert: { scorecard: newInnings(), status: "live" } },
     { upsert: true },
   );
+  await recoverCurrentPicks();
 }
 
 // Capture time and outcome once so transaction retries compete for the same tick.
@@ -94,6 +96,13 @@ export async function advance(now = new Date(), outcome = draw()) {
         scoreAfter: { runs: totalRuns, wickets, legalBalls, target },
         finalScorecard: delivery.inningsComplete ? state : undefined,
       }).save({ session });
+      if (delivery.overComplete || delivery.inningsComplete) {
+        await settle(
+          { matchId: "demo", cycle, innings, over: delivery.over },
+          delivery.inningsComplete,
+          session,
+        );
+      }
       return nextAt;
     },
     { writeConcern: { w: "majority" } },

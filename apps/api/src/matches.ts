@@ -4,6 +4,7 @@ import { Match, Ball } from "./models.js";
 import { overDisplay, runRate } from "@krikbuzz/shared";
 import { advance } from "./cricket/simulator.js";
 import { predict, myPicks } from "./predictions.js";
+import { leaderboard } from "./standings.js";
 
 export function parseSince(value: unknown) {
   if (value === undefined) return 0;
@@ -85,6 +86,7 @@ export function matchRoutes(auth: RequestHandler, admin: RequestHandler) {
   });
   router.post("/:id/predictions", auth, predict);
   router.get("/:id/predictions", auth, myPicks);
+  router.get("/:id/leaderboard", leaderboard);
   router.post("/:id/simulate", auth, admin, async (req, res) => {
     if (req.params.id !== "demo")
       return res.status(404).json({ error: "Match not found" });

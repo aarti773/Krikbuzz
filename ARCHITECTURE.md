@@ -97,9 +97,16 @@ The next eligible over is one greater than the last persisted delivery's over, o
 
 The transaction increments predictionRevision on the same match document the simulator updates. If a delivery wins the write race, MongoDB retries the transaction and the API checks eligibility again. A unique index on matchId, cycle, innings, over and userId prevents duplicate picks. This trades contention on the match document for a clear lock boundary. The authenticated read endpoint returns only the caller's current-cycle picks.
 
+## Scoring and live rankings
+
+The closing delivery, match update and prediction results share one MongoDB transaction. A compound index on matchId, cycle, innings and over supports summing delivery totals including extras. Only pending picks can transition to scored. An innings ending mid-over settles the partial over and voids picks for unstarted overs. Startup checks pending picks in the current cycle for previously completed overs.
+
+The public leaderboard sums scored picks per user across both innings. It awards 10 points for the correct range, 3 for an adjacent range and 0 otherwise. Equal totals share a rank with stable ordering by user ID. Repeated settlement cannot increment a separate counter. Each new cycle starts with empty standings.
+
+The browser uses over and innings completion events in the existing WebSocket feed to refresh the public leaderboard and authenticated prediction history over HTTP. Reconnection also refreshes results. This avoids broadcasting private picks. At higher traffic, simultaneous reads at over boundaries could require caching the public aggregation per completed over.
+
 ## Planned match design
 
-- Settle predictions once with 10, 3 or 0 points and scope leaderboard totals by cycle.
 - Persist accepted chat with a match and time index. Apply a rolling five per ten seconds limit. Reject AI-blocked abuse with 422 and moderation outages with 503.
 - Queue commentary after committing each ball. Label fallback text. Compute statistics in code and constrain generated answers to verified facts. Refuse unsupported questions. No AI provider is connected.
 - Later use Redis pub/sub for fan-out and a fenced producer lease across instances. Replay from MongoDB after Redis loss. At 100,000 fans socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks. A 500-byte event every 2.5 seconds would average 20 MB/s before overhead. This is an estimate, not a measured capacity.

@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { Results } from "./Results";
 import { Scoreboard } from "./Scoreboard";
 import { subscribe, type Board } from "./feed";
 import { Eye, EyeOff } from "lucide-react";
@@ -142,7 +143,9 @@ function PredictionBox({
   board,
   session,
   connected,
+  onSaved,
 }: {
+  onSaved: () => void;
   board: Board;
   session?: Session;
   connected: boolean;
@@ -199,8 +202,10 @@ function PredictionBox({
         }),
         signal: AbortSignal.timeout(6000),
       });
-      if (response.ok) setPick(bucket);
-      else
+      if (response.ok) {
+        setPick(bucket);
+        onSaved();
+      } else
         setMessage(
           response.status === 401
             ? "Sign in again to predict."
@@ -252,6 +257,7 @@ function PredictionBox({
   );
 }
 function App() {
+  const [saved, refresh] = useState(0);
   const [session, setSession] = useState<Session>();
   const [state, set] = useState("Connecting");
   const [board, update] = useState<Board>();
@@ -309,6 +315,7 @@ function App() {
           )}
           {board && (
             <PredictionBox
+              onSaved={() => refresh((n) => n + 1)}
               board={board}
               session={session}
               connected={state === "Connected"}
@@ -318,6 +325,16 @@ function App() {
                 board.innings,
                 board.recent[0]?.over,
               ].join("-")}
+            />
+          )}
+          {board && (
+            <Results
+              key={board.cycle + "-" + session?.user.id}
+              board={board}
+              session={session}
+              saved={saved}
+              api={api}
+              connected={state === "Connected"}
             />
           )}
           <Account session={session} setSession={setSession} />

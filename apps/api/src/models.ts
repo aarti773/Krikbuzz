@@ -71,6 +71,7 @@ const ballSchema = new Schema(
   { versionKey: false },
 );
 ballSchema.index({ matchId: 1, seq: 1 }, { unique: true });
+ballSchema.index({ matchId: 1, cycle: 1, innings: 1, over: 1 });
 export const Ball = model("Ball", ballSchema);
 export const buckets = ["0-5", "6-10", "11+"] as const;
 const predictionSchema = new Schema(
@@ -87,6 +88,8 @@ const predictionSchema = new Schema(
       default: "pending",
     },
     points: { type: Number, enum: [0, 3, 10], default: null },
+    actualRuns: { type: Number, min: 0, default: null },
+    actualBucket: { type: String, enum: buckets, default: null },
   },
   { timestamps: true, versionKey: false },
 );

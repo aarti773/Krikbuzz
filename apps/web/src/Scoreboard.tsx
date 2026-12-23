@@ -168,44 +168,49 @@ export function Scoreboard({
   const last = recent[0];
   const over = recent.filter((b) => b.over === last.over).reverse();
   return (
-    <div className="grid gap-5 min-w-0">
-      <section className="pitch p-5 sm:p-8">
-        <div className="tag text-lime-300">
+    <>
+      <section className="pitch p-4 sm:p-6">
+        <div className="tag">
           {connected ? "Live" : "Last known score"} · T20 · Simulation #{cycle}
         </div>
-        <div className="flex flex-wrap justify-between items-end gap-4 mt-6">
+        <div className="flex flex-wrap justify-between items-start gap-2 mt-4">
           <div>
             <h2 className="m-0!">{teams[side]}</h2>
             <div className="flex items-baseline gap-3">
               <strong
                 data-testid="score"
-                className="text-6xl sm:text-7xl tracking-tighter"
+                className="text-4xl sm:text-5xl tracking-tighter"
               >
                 {s.totalRuns}/{s.wickets}
               </strong>
-              <span>{overDisplay(s.legalBalls)} / 20 ov</span>
+              <span>{overDisplay(s.legalBalls)} ov</span>
+            </div>
+            <div className="mt-1 text-stone-600">
+              CRR {runRate(s).toFixed(2)}
             </div>
           </div>
-          <div className="text-slate-200">
-            {first
-              ? teams[0] + " " + first.totalRuns + "/" + first.wickets
-              : "vs " + teams[1]}
-            <div>CRR {runRate(s).toFixed(2)}</div>
+          <div className="text-right">
+            <h2 className="m-0!">{teams[1 - side]}</h2>
+            {first && (
+              <b>
+                {first.totalRuns}/{first.wickets} ·{" "}
+                {overDisplay(first.legalBalls)} ov
+              </b>
+            )}
+            {!first && <span className="text-stone-600">Bowling</span>}
           </div>
         </div>
-        <p
-          className="font-bold text-lime-300 mt-4"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <p className="font-bold mt-2" aria-live="polite" aria-atomic="true">
           <span className="sr-only">
             {teams[side]} {s.totalRuns} for {s.wickets}.{" "}
           </span>
           {summary(s)}
           {s.freeHit && !finished(s) ? " · Free hit" : ""}
         </p>
-        <div className="flex items-center flex-wrap gap-2 mt-5 border-t border-white/20 pt-4">
-          <span className="text-sm w-full sm:w-auto sm:mr-1">Over {last?.over ?? 1}</span>
+        <div className="flex items-center flex-wrap gap-2 mt-4 border-t border-stone-200 pt-4">
+          <span className="text-sm w-full sm:w-auto sm:mr-1">
+            Over {last?.over ?? 1}
+          </span>
           {over.map((b) => (
             <Chip key={b.seq} ball={b} />
           ))}
@@ -216,7 +221,7 @@ export function Scoreboard({
             )}
         </div>
       </section>
-      <section className="panel px-4 sm:px-7 pb-4">
+      <section className="panel timeline px-4 sm:px-6 pb-4">
         <div className="flex gap-6 border-b border-slate-200">
           {["Ball by ball", "Scorecard"].map((name, i) => (
             <button
@@ -286,6 +291,6 @@ export function Scoreboard({
           </>
         )}
       </section>
-    </div>
+    </>
   );
 }

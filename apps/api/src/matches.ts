@@ -3,6 +3,7 @@ import { pipeline } from "node:stream/promises";
 import { Match, Ball } from "./models.js";
 import { overDisplay, runRate } from "@krikbuzz/shared";
 import { advance } from "./cricket/simulator.js";
+import { predict, myPicks } from "./predictions.js";
 
 export function parseSince(value: unknown) {
   if (value === undefined) return 0;
@@ -82,6 +83,8 @@ export function matchRoutes(auth: RequestHandler, admin: RequestHandler) {
     res.type("application/json");
     await pipeline(history(match._id, since, match.lastSeq), res);
   });
+  router.post("/:id/predictions", auth, predict);
+  router.get("/:id/predictions", auth, myPicks);
   router.post("/:id/simulate", auth, admin, async (req, res) => {
     if (req.params.id !== "demo")
       return res.status(404).json({ error: "Match not found" });

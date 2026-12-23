@@ -7,10 +7,15 @@ import { ArrowRight, RefreshCw, UserRound } from "lucide-react";
 import type { Session } from "@krikbuzz/shared";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL ?? "";
-function Account() {
+function Account({
+  session,
+  setSession,
+}: {
+  session?: Session;
+  setSession: (s?: Session) => void;
+}) {
   const [visible, setVisible] = useState(false);
   const [join, setJoin] = useState(false);
-  const [session, setSession] = useState<Session>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -39,7 +44,7 @@ function Account() {
     }
   }
   return (
-    <section className="panel p-6 sm:p-8">
+    <section id="account" className="panel account p-5">
       <div className="tag">
         <UserRound size={16} /> Fan account
       </div>
@@ -133,7 +138,121 @@ function Account() {
     </section>
   );
 }
+function PredictionBox({
+  board,
+  session,
+  connected,
+}: {
+  board: Board;
+  session?: Session;
+  connected: boolean;
+}) {
+  const [pick, setPick] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const last = board.recent[0];
+  const over = (last?.over ?? 0) + 1;
+  const { cycle, innings } = board;
+  const [loading, setLoading] = useState(!!session);
+  useEffect(() => {
+    if (!session) return;
+    let active = true;
+    fetch(api + "/api/matches/demo/predictions", {
+      headers: { Authorization: "Bearer " + session.token },
+      signal: AbortSignal.timeout(5000),
+    })
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const { predictions } = await r.json();
+        const saved = predictions.find(
+          (p: { cycle: number; innings: number; over: number }) =>
+            p.cycle === cycle && p.innings === innings && p.over === over,
+        );
+        if (active && saved) setPick(saved.bucket);
+      })
+      .catch(() => {
+        if (active) setMessage("Could not check saved picks.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [session, cycle, innings, over]);
+  async function choose(bucket: string) {
+    if (!session || busy || pick) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch(api + "/api/matches/demo/predictions", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + session.token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          cycle: board.cycle,
+          innings: board.innings,
+          over,
+          bucket,
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (response.ok) setPick(bucket);
+      else
+        setMessage(
+          response.status === 401
+            ? "Sign in again to predict."
+            : (await response.json()).error,
+        );
+    } catch {
+      setMessage("Unable to confirm your pick. Please retry.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (last?.inningsComplete || over > 20)
+    return (
+      <section className="panel picks">
+        Predictions closed for this innings.
+      </section>
+    );
+  return (
+    <section className="panel picks">
+      <div className="tag">Predict over {over}</div>
+      <h2>How many runs?</h2>
+      <p role="status">
+        {message ||
+          (pick
+            ? "Prediction saved · " + pick + " runs"
+            : !connected
+              ? "Waiting for connection"
+              : busy
+                ? "Saving…"
+                : "Locks on the first ball of over " + over + ".")}
+      </p>
+      {session ? (
+        <div className="options">
+          {["0-5", "6-10", "11+"].map((b) => (
+            <button
+              key={b}
+              disabled={loading || !connected || busy || !!pick}
+              aria-pressed={pick === b}
+              onClick={() => choose(b)}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <a href="#account">Sign in to predict →</a>
+      )}
+    </section>
+  );
+}
 function App() {
+  const [session, setSession] = useState<Session>();
   const [state, set] = useState("Connecting");
   const [board, update] = useState<Board>();
   const seq = board?.lastSeq ?? 0;
@@ -142,15 +261,16 @@ function App() {
   return (
     <>
       <header>
-        <div className="wrap flex items-center justify-between py-5">
-          <strong className="italic text-3xl tracking-tighter">
-            krik<span className="text-lime-300">buzz</span>
-          </strong>
+        <div className="wrap flex items-center justify-between py-3">
+          <strong className="wordmark">krikbuzz</strong>
+          <a className="ml-auto mr-5 text-sm truncate max-w-32" href="#account">
+            {session?.user.name ?? "Account"}
+          </a>
           <div className="flex items-center gap-2 text-sm">
             <span
               className={
                 "size-2 rounded-full " +
-                (state === "Connected" ? "bg-lime-300" : "bg-amber-300")
+                (state === "Connected" ? "bg-stone-200" : "bg-amber-300")
               }
             />
             <div>
@@ -175,11 +295,9 @@ function App() {
           </div>
         </div>
       </header>
-      <main className="wrap py-8 sm:py-14">
-        <h1 className="text-3xl font-extrabold tracking-tight mb-6 sm:text-4xl">
-          Match centre
-        </h1>
-        <div className="grid gap-6 lg:grid-cols-[1fr_360px] items-start">
+      <main className="wrap py-4 sm:py-7">
+        <h1 className="sr-only">Match centre</h1>
+        <div className="centre">
           {board ? (
             <Scoreboard board={board} connected={state === "Connected"} />
           ) : (
@@ -189,7 +307,20 @@ function App() {
                 : "Loading scorecard…"}
             </p>
           )}
-          <Account />
+          {board && (
+            <PredictionBox
+              board={board}
+              session={session}
+              connected={state === "Connected"}
+              key={[
+                session?.user.id,
+                board.cycle,
+                board.innings,
+                board.recent[0]?.over,
+              ].join("-")}
+            />
+          )}
+          <Account session={session} setSession={setSession} />
         </div>
       </main>
     </>

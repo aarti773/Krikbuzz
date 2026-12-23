@@ -12,6 +12,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
+- Pick a runs range for the next over. Each fan gets one pick, which closes on the first delivery, including a wide or no-ball.
 - Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
 
 ## Tech Stack
@@ -69,6 +70,10 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | GET | `/api/matches` | None | 200 · `{matches}` with scores, player statistics and `lastSeq` |
 | GET | `/api/matches/:id/balls` | Optional `?since=seq` | 200 · `{balls}` in ascending sequence order |
 | POST | `/api/matches/:id/simulate` | Admin bearer token | 200 · `{matchId, nextAt}` |
+| POST | `/api/matches/:id/predictions` | Bearer token, `innings`, `over`, `bucket`, optional `cycle` | 201 · `{prediction}` |
+| GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{predictions}` for the signed-in fan in this match cycle |
+
+Prediction overs are numbered 1–20. Choose `0-5`, `6-10` or `11+`. Invalid input returns 400. Duplicate, late and out-of-window picks return 409.
 
 For the demo match, use `/api/matches/demo/balls?since=10` to fetch deliveries after sequence 10. Omitting `since` requests the entire history. Invalid cursors return 400 and unknown matches return 404. The admin endpoint advances the simulator only when a delivery is due. Fans receive 403.
 
@@ -101,7 +106,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
 | Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
 | Verified locally | WebSocket delivery, ordered replay, browser reconnection, live scoreboard, player figures and timeline |
-| Planned | Predictions, leaderboard and chat |
+| Verified locally | Prediction submission, saved picks and over locking |
+| Planned | Prediction scoring, leaderboard and chat |
 | Planned | AI commentary, match Q&A, moderation and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |

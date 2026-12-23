@@ -1,30 +1,117 @@
 @import "tailwindcss";
+
+:root {
+  --accent: #853547;
+}
 body {
-  background: #f4f6f4;
-  color: #102840;
-  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f6f5f2;
+  color: #252422;
+  font:
+    14px Arial,
+    sans-serif;
 }
 .wrap {
-  width: min(1120px, 91%);
+  width: min(950px, 92%);
   margin: auto;
 }
-header,
-.pitch {
-  background: #0c233c;
+header {
+  background: #242322;
   color: white;
+}
+.wordmark {
+  font: bold italic 28px Georgia;
+  letter-spacing: -1.6px;
+}
+.centre {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: auto auto 1fr;
 }
 .panel,
 .pitch {
-  border-radius: 20px;
+  background: white;
+  border: 1px solid #e2dfda;
+  border-radius: 7px;
   overflow: hidden;
 }
-.panel {
-  background: white;
-  border: 1px solid #dde4e5;
-}
 .pitch {
-  background: #102f49 url(/ground.svg) bottom center/100% auto no-repeat;
-  padding-bottom: clamp(94px, 19vw, 186px) !important;
+  grid-column: 1/-1;
+  border-top: 3px solid var(--accent);
+}
+.pitch h2 {
+  font-size: clamp(17px, 3vw, 24px);
+  letter-spacing: -0.5px;
+  padding-bottom: 6px;
+}
+.pitch p,
+.tag,
+.picks a {
+  color: var(--accent);
+}
+.picks {
+  grid-column: 2;
+  grid-row: 2;
+  padding: 20px;
+}
+.timeline {
+  grid-column: 1;
+  grid-row: 2/4;
+}
+.account {
+  grid-column: 2;
+  grid-row: 3;
+}
+.picks p {
+  color: #625f5b;
+}
+.picks a {
+  display: inline-block;
+  font-weight: bold;
+  margin-top: 16px;
+}
+.options {
+  display: flex;
+  gap: 6px;
+  margin-top: 16px;
+}
+.options button {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  min-height: 44px;
+  font-weight: bold;
+  flex: 1;
+}
+.options button:enabled:hover {
+  border-color: var(--accent);
+}
+.options button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .centre {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .centre > * {
+    width: 100%;
+  }
+  .picks {
+    order: 1;
+    padding: 15px;
+  }
+  .timeline {
+    order: 2;
+  }
+  .account {
+    order: 3;
+  }
 }
 .chip {
   display: inline-grid;
@@ -33,8 +120,8 @@ header,
   height: 29px;
   padding: 0 5px;
   border-radius: 100px;
-  background: #e9eff3;
-  color: #183449;
+  background: #f0eeeb;
+  color: #252422;
   font-size: 12px;
   font-weight: 700;
 }
@@ -43,10 +130,11 @@ header,
   color: white;
 }
 .chip.extra {
-  background: #ffda8b;
+  background: #f3e5cc;
 }
 .chip.boundary {
-  background: #bcf469;
+  background: var(--accent);
+  color: white;
 }
 .chip.empty {
   background: transparent;
@@ -56,12 +144,12 @@ header,
   padding: 17px 0;
   font-size: 15px;
   font-weight: 700;
-  color: #506579;
+  color: #55514c;
   border-bottom: 3px solid transparent;
 }
 .switch[aria-pressed="true"] {
-  color: #10634f;
-  border-color: #13805d;
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .figures table {
   width: 100%;
@@ -91,15 +179,15 @@ caption {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1.6px;
 }
 h2 {
-  font-size: clamp(26px, 3vw, 34px);
+  font: bold 22px Georgia;
   font-weight: 750;
-  letter-spacing: -1px;
+  letter-spacing: -0.4px;
   margin: 14px 0;
   line-height: 1.15;
 }
@@ -113,7 +201,7 @@ input {
   width: 100%;
   display: block;
   margin-top: 6px;
-  border: 1px solid #9aacb8;
+  border: 1px solid #b7b2ac;
   border-radius: 9px;
   padding: 11px;
   font-size: 16px;
@@ -126,7 +214,8 @@ button:disabled {
   opacity: 0.65;
 }
 .primary {
-  background: #bcf469;
+  background: var(--accent);
+  color: white;
   width: 100%;
   display: flex;
   align-items: center;
@@ -138,6 +227,6 @@ button:disabled {
   font-weight: bold;
 }
 :focus-visible {
-  outline: 3px solid #1483d3;
+  outline: 3px solid #a95c36;
   outline-offset: 3px;
 }

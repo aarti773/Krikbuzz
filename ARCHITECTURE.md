@@ -91,9 +91,15 @@ On 22 December 2026, the 60.678-second run delivered all 1,500 expected messages
 
 For 1,460 live messages, latency from the simulator's delivery timestamp through persistence to client receipt was 132 ms median, 199 ms p95, 206 ms p99 and 206 ms maximum. The 40 replayed messages were excluded from live latency. Internet latency, hosting limits and production capacity require a separate deployed test.
 
+## Prediction consistency
+
+The next eligible over is one greater than the last persisted delivery's over, or 1 before play starts. Using the delivery instead of the legal ball count closes the window on a wide or no-ball. No further picks are accepted once an innings ends. The browser includes the optional cycle to reject stale submissions.
+
+The transaction increments predictionRevision on the same match document the simulator updates. If a delivery wins the write race, MongoDB retries the transaction and the API checks eligibility again. A unique index on matchId, cycle, innings, over and userId prevents duplicate picks. This trades contention on the match document for a clear lock boundary. The authenticated read endpoint returns only the caller's current-cycle picks.
+
 ## Planned match design
 
-- Serialize prediction writes against an over guard. Lock on the first event including extras. Uniquely index match, cycle, innings, over and fan. Settle once with 10, 3 or 0 points and scope leaderboard totals by cycle.
+- Settle predictions once with 10, 3 or 0 points and scope leaderboard totals by cycle.
 - Persist accepted chat with a match and time index. Apply a rolling five per ten seconds limit. Reject AI-blocked abuse with 422 and moderation outages with 503.
 - Queue commentary after committing each ball. Label fallback text. Compute statistics in code and constrain generated answers to verified facts. Refuse unsupported questions. No AI provider is connected.
 - Later use Redis pub/sub for fan-out and a fenced producer lease across instances. Replay from MongoDB after Redis loss. At 100,000 fans socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks. A 500-byte event every 2.5 seconds would average 20 MB/s before overhead. This is an estimate, not a measured capacity.

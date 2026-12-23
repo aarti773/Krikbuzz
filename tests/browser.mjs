@@ -98,6 +98,16 @@ try {
       assert.equal(await field.getAttribute("type"), "password");
       await field.press("Enter");
       await page.getByText("Welcome, Fan").waitFor();
+      if (action === "Create account")
+        await page.getByRole("button", { name: "6-10" }).click();
+      await page.getByText(/Prediction saved/).waitFor();
+      assert(await page.getByRole("button", { name: "11+" }).isDisabled());
+      if (process.env.SCREENSHOT) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: process.env.SCREENSHOT + "pick" + width + ".png",
+        });
+      }
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

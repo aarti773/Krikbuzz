@@ -54,6 +54,16 @@ test("public match snapshot and delivery totals agree after an extra", async () 
   await client.get(path + "?since=2").expect(200, { balls: [] });
   await client.get(path + "?since=99").expect(200, { balls: [] });
 });
+test("mixed delivery formats replay with the same public fields", async () => {
+  await advance(new Date(2500), { kind: "wide" });
+  await advance(new Date(5000), { kind: "noBall", runs: 4 });
+  const original = (await client.get(path).expect(200)).body;
+  expect(original.balls).toHaveLength(2);
+  expect(original.balls[1]).not.toHaveProperty("v1");
+  await Ball.replaceOne({ matchId: "demo", seq: 1 }, original.balls[0]);
+  expect(await Ball.countDocuments({ v1: { $exists: true } })).toBe(1);
+  await client.get(path + "?since=0").expect(200, original);
+});
 test("rejects invalid sequence values and missing matches", async () => {
   for (const value of [
     "",

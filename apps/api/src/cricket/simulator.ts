@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { packDelivery } from "../deliveryStorage.js";
 import { settle, recoverCurrentPicks } from "../standings.js";
 import { Ball, Match } from "../models.js";
 import {
@@ -92,8 +93,10 @@ export async function advance(now = new Date(), outcome = draw()) {
         innings,
         seq,
         createdAt: now,
-        ...delivery,
-        scoreAfter: { runs: totalRuns, wickets, legalBalls, target },
+        ...packDelivery({
+          ...delivery,
+          scoreAfter: { runs: totalRuns, wickets, legalBalls, target },
+        }),
         finalScorecard: delivery.inningsComplete ? state : undefined,
       }).save({ session });
       if (delivery.overComplete || delivery.inningsComplete) {

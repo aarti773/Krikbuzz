@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import {unpackDelivery} from '../src/deliveryStorage'
 import { beforeAll, beforeEach, afterAll, test, expect } from "vitest";
 import { database } from "../local.mjs";
 import { Ball, Match, initModels } from "../src/models";
@@ -29,7 +30,7 @@ test("competing ticks commit once and reconnect resumes the scorecard", async ()
   await ensureDemo();
   await advance(new Date(4999), four);
   await advance(at(2), { kind: "wide" });
-  const balls = await Ball.find().sort({ seq: 1 }).lean();
+  const balls = (await Ball.find().sort({ seq: 1 }).lean()).map(unpackDelivery);
   expect(balls.map((b) => b.seq)).toEqual([1, 2]);
   expect(balls[1].scoreAfter).toMatchObject({ runs: 5, legalBalls: 1 });
   const match = await Match.findById("demo").lean();
@@ -50,7 +51,7 @@ test("all out, chase and cycle transition preserve sequence and final statistics
   for (let i = 1; i <= 10; i++) await advance(at(i), { kind: "bowled" });
   await advance(at(11), four);
   await advance(at(12), { kind: "wide" });
-  const balls = await Ball.find().sort({ seq: 1 }).lean();
+  const balls = (await Ball.find().sort({ seq: 1 }).lean()).map(unpackDelivery);
   expect(balls.map((b) => b.seq)).toEqual(
     Array.from({ length: 12 }, (_, i) => i + 1),
   );

@@ -95,7 +95,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
-| `npm.cmd test` | Scoring, persistence, authentication, match APIs, replay and a local 50-client WebSocket check |
+| `npm.cmd test` | Scoring, persistence, authentication, match APIs, replay across storage formats and a local 50-client WebSocket check |
 | `npm.cmd run smoke` | Chrome account flows, scorecards and reconnect recovery at 360 px and 1280 px, plus desktop chase and cycle transitions |
 | `npm.cmd run load:local` | 60 local WebSocket clients over 25 deliveries, including forced reconnects, replay and heartbeat checks. See [local measurements](ARCHITECTURE.md#local-websocket-load-test). |
 

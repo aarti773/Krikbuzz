@@ -48,6 +48,8 @@ const ballSchema = new Schema(
     cycle: Number,
     innings: Number,
     createdAt: Date,
+    // New records store a versioned delivery payload. Older rows remain readable.
+    v1: String,
     over: Number,
     ballInOver: Number,
     batterIndex: Number,

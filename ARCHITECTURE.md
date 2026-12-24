@@ -73,6 +73,12 @@ An innings-ending ball stores its final scorecard. The next delivery starts the 
 
 GET /api/matches returns a matches array. Each snapshot includes the committed lastSeq, current scorecard and first innings when chasing. GET /api/matches/:id/balls captures lastSeq once and reads the interval (since, lastSeq] in indexed pages of 128. The server streams one JSON response with backpressure. A gap aborts the response to prevent silent data loss. Clients should resume from their last processed sequence because full history grows across cycles.
 
+## Delivery storage
+
+New deliveries keep searchable match, sequence, cycle, innings, over, time and settlement fields in MongoDB. The v1 payload stores the remaining values in a fixed order defined in `deliveryStorage.ts`. Change the version for incompatible layouts. HTTP history and WebSocket delivery share the decoder. Existing records retain their original format and require no migration.
+
+A deterministic 176-delivery sample including final scorecards measured 59,210 bytes in the original BSON format and 30,200 bytes in v1. At 2.5 seconds per delivery, 39 uninterrupted days would produce 1,347,840 records, roughly 231 MB at the sample average. This estimate excludes indexes, commentary, fan data and existing records. Monitor actual usage against [Atlas Free limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/). Never expire history needed for replay.
+
 ## WebSocket delivery and recovery
 
 The browser reads the demo snapshot and subscribes with its lastSeq. The server registers each socket before reading the latest committed sequence. One indexed query every 200 ms per active hub checks the newest demo ball. This avoids per-fan polling and covers deliveries committed by the admin endpoint. The trade-off is recurring database reads and up to one polling interval of added delay under normal conditions.

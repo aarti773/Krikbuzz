@@ -1,6 +1,7 @@
 import { Router, type RequestHandler } from "express";
 import { pipeline } from "node:stream/promises";
 import { Match, Ball } from "./models.js";
+import {unpackDelivery} from './deliveryStorage.js'
 import { overDisplay, runRate } from "@krikbuzz/shared";
 import { advance } from "./cricket/simulator.js";
 import { predict, myPicks } from "./predictions.js";
@@ -34,7 +35,7 @@ export async function* deliveries(
     for (const ball of page) {
       if (ball.seq !== cursor + 1) throw Error("Delivery sequence gap");
       cursor = ball.seq;
-      yield ball;
+      yield unpackDelivery(ball);
     }
   }
 }

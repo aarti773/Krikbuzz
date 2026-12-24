@@ -17,18 +17,28 @@ try {
   await ensureDemo();
   api = createApp(
     randomBytes(32).toString("hex"),
-    "http://localhost:5173",
+    "http://localhost:15173",
     async (text) => (text === "blocked fixture" ? "BLOCK" : "ALLOW"),
-  ).listen(4000, "127.0.0.1");
+  ).listen(14000, "127.0.0.1");
   await once(api, "listening");
-  hub = attachHub(api, "http://localhost:5173");
-  web = await createServer({ root: "apps/web" });
+  hub = attachHub(api, "http://localhost:15173");
+  web = await createServer({
+    root: "apps/web",
+    cacheDir: "../../.cache/vite-smoke",
+    server: {
+      port: 15173,
+      proxy: {
+        "/api": "http://127.0.0.1:14000",
+        "/ws": { target: "ws://127.0.0.1:14000", ws: true },
+      },
+    },
+  });
   await web.listen();
   browser = await chromium.launch({ channel: "chrome" });
   for (const width of [360, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     page.setDefaultTimeout(8000);
-    await page.goto("http://localhost:5173");
+    await page.goto("http://localhost:15173");
     await page.getByText("Connected").waitFor();
     const score = page.getByTestId("score");
     const start = width === 360 ? 0 : 2;
@@ -41,11 +51,16 @@ try {
     await play("wide");
     await page.getByText("Delivery " + (start + 1)).waitFor();
     assert.equal(await score.innerText(), start + 1 + "/0");
+    await page
+      .getByRole("listitem")
+      .first()
+      .getByText("Automatic", { exact: true })
+      .waitFor();
     hub.close();
     await page.getByText("Reconnecting", { exact: true }).waitFor();
     await page.getByText(/Last known score/).waitFor();
     await play("bat", 1);
-    hub = attachHub(api, "http://localhost:5173");
+    hub = attachHub(api, "http://localhost:15173");
     await page.getByText("Delivery " + (start + 2)).waitFor();
     assert.equal(await score.innerText(), start + 2 + "/0");
     assert.equal(await page.getByRole("listitem").count(), start + 2);
@@ -110,7 +125,7 @@ try {
           viewport: { width: 360, height: 800 },
         });
         second.setDefaultTimeout(8000);
-        await second.goto("http://localhost:5173");
+        await second.goto("http://localhost:15173");
         await second.getByText("Connected").waitFor();
         await second.getByText("Create account").click();
         await second.getByLabel("Display name").fill("Visitor");

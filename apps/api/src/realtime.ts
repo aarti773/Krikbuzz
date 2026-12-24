@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { Ball, Match } from "./models.js";
-import {unpackDelivery} from './deliveryStorage.js'
+import {unpackDelivery, withCall} from './deliveryStorage.js'
 import { deliveries, parseSince } from "./matches.js";
 import { chatEvents } from "./chat.js";
 
@@ -94,7 +94,7 @@ export function attachHub(server: Server, origin: string) {
         .select("-_id -finalScorecard")
         .lean();
       if (!ball) return;
-      const text = JSON.stringify({ type: "ball", ...unpackDelivery(ball) });
+      const text = JSON.stringify({ type: "ball", ...withCall(unpackDelivery(ball)) });
       for (const [ws, p] of peers) {
         if (ball.seq <= p.through) continue;
         p.through = ball.seq;

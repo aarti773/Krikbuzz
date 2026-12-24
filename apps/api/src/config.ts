@@ -12,6 +12,7 @@ const parsed = z
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     JWT_SECRET: z.string().min(32),
     GROQ_API_KEY: z.string().trim().optional(),
+    AI_COMMENTARY: z.enum(["true", "false"]).default("false"),
   })
   .safeParse(process.env);
 if (!parsed.success)

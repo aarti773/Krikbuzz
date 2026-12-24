@@ -1,3 +1,4 @@
+import { calls } from "./commentary.js";
 import type { BallEvent } from "@krikbuzz/shared";
 
 // Keep fields used for indexed lookups, settlement and prediction locks queryable.
@@ -72,4 +73,16 @@ export function unpackDelivery<
     inningsComplete: !!fields.inningsComplete,
     scoreAfter: { runs, wickets, legalBalls, target },
   };
+}
+
+export function withCall<
+  T extends {
+    wide?: boolean | null;
+    noBall?: boolean | null;
+    wicket?: boolean | null;
+    batterRuns?: number | null;
+  },
+>(ball: T) {
+  const commentary = calls.describe(ball);
+  return commentary.text ? { ...ball, commentary } : ball;
 }

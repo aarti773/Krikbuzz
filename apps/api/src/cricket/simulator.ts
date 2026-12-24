@@ -1,3 +1,4 @@
+import { calls } from "../commentary.js";
 import mongoose from "mongoose";
 import { packDelivery } from "../deliveryStorage.js";
 import { settle, recoverCurrentPicks } from "../standings.js";
@@ -44,7 +45,7 @@ export async function ensureDemo() {
 
 // Capture time and outcome once so transaction retries compete for the same tick.
 export async function advance(now = new Date(), outcome = draw()) {
-  return mongoose.connection.transaction(
+  const result = await mongoose.connection.transaction(
     async (session) => {
       const current = await Match.findById("demo").session(session).lean();
       if (!current) throw Error("Missing demo match");
@@ -106,10 +107,13 @@ export async function advance(now = new Date(), outcome = draw()) {
           session,
         );
       }
-      return nextAt;
+      return { nextAt, delivery };
     },
     { writeConcern: { w: "majority" } },
   );
+  if (result instanceof Date) return result;
+  void calls.learn(result.delivery);
+  return result.nextAt;
 }
 
 export function startSimulator(onError: () => void) {

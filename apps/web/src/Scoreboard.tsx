@@ -8,6 +8,18 @@ import {
 } from "@krikbuzz/shared";
 import type { Board } from "./feed";
 
+function contextFor(b: BallEvent) {
+  const { runs, target, legalBalls } = b.scoreAfter;
+  if (b.inningsComplete)
+    return target !== null && runs >= target
+      ? " - Target reached"
+      : " - Innings over";
+  if (target !== null)
+    return " - " + (target - runs) + " needed off " + (120 - legalBalls);
+  if (b.overComplete) return " - End of over " + b.over;
+  return null;
+}
+
 const teams = ["Mumbai Waves", "Delhi Kites"];
 const players = [
   [
@@ -264,22 +276,23 @@ export function Scoreboard({
                   <Chip ball={b} />
                   <div className="flex-1">
                     <b>
-                      {b.wicket
-                        ? "Bowled"
-                        : b.wide
-                          ? "Wide"
-                          : b.noBall
-                            ? "No-ball · " + b.totalRuns + " total"
-                            : b.totalRuns === 6
-                              ? "Six"
-                              : b.totalRuns === 4
-                                ? "Four"
-                                : b.totalRuns === 0
-                                  ? "Dot ball"
-                                  : b.totalRuns === 1
-                                    ? "1 run"
-                                    : b.totalRuns + " runs"}
+                      {b.commentary?.text ??
+                        (b.wicket
+                          ? "Bowled"
+                          : b.wide
+                            ? "Wide"
+                            : b.noBall
+                              ? "No-ball"
+                              : b.totalRuns + " runs")}
                     </b>
+                    {b.noBall && " · " + b.totalRuns + " total"}
+                    {b.freeHit && " · Free hit"}
+                    {contextFor(b)}
+                    <span className="ml-2 text-xs text-stone-500">
+                      {b.commentary?.source === "ai-cache"
+                        ? "AI · cached"
+                        : "Automatic"}
+                    </span>
                     <div className="text-slate-600 text-xs">
                       {players[1 - side][6 + b.bowlerIndex]} to{" "}
                       {players[side][b.batterIndex]}

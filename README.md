@@ -52,6 +52,7 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 | `PORT` | API port, default `4000` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional, only for [admin provisioning](ARCHITECTURE.md#admin-provisioning) |
 | `GROQ_API_KEY` | Server-only key for [chat moderation](ARCHITECTURE.md#fan-chat). Omit for read-only chat. |
+| `AI_COMMENTARY` | Set to `true` with a Groq key to enable [cached outcome calls](ARCHITECTURE.md#delivery-commentary). Defaults to automatic wording. |
 | `VITE_API_URL` | Public API origin at web build time. Omit for the local proxy |
 
 ## API Reference
@@ -109,7 +110,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 
 | Status | Scope |
 | --- | --- |
-| Working locally | Match view, API health, fan accounts and role checks |
+| Working locally | Match view, API health and role checks |
+| Verified locally with Atlas | Fan registration, account persistence, sign-out and sign-in |
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
 | Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
 | Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
@@ -117,7 +119,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Verified locally | Prediction submission, saved picks and over locking |
 | Verified locally | Automatic prediction scoring, personal results and live match rankings |
 | Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
-| Planned | AI commentary, match Q&A and innings summaries |
+| Verified locally | A live Groq response passed validation and was cached for matching outcomes. Uncached deliveries use automatic commentary. |
+| Planned | Match Q&A and innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |
 

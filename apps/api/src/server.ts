@@ -1,3 +1,4 @@
+import { calls } from "./commentary.js";
 import mongoose from "mongoose";
 import { env } from "./config.js";
 import { groqModerator } from "./chat.js";
@@ -15,6 +16,8 @@ try {
     groqModerator(env.GROQ_API_KEY),
   ).listen(env.PORT, () => log.info({ port: env.PORT }, "API ready"));
   const hub = attachHub(server, env.WEB_ORIGIN);
+  if (env.GROQ_API_KEY && env.AI_COMMENTARY === "true")
+    calls.enable(env.GROQ_API_KEY);
   const stop = startSimulator(() =>
     log.error(
       "Delivery failed. Check replica set connectivity and transaction support.",

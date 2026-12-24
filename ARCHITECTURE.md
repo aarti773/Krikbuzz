@@ -21,7 +21,7 @@ Helmet, configured CORS, bounded JSON bodies and shared per-IP throttling protec
 
 ## Database setup
 
-The local launcher lets contributors start Krikbuzz without sharing Atlas credentials, changing network access or consuming a shared cluster's storage. A single-node replica set supports the multi-document transactions used for scoring. The existing Atlas account remains usable. Its connection and permissions have not been tested. A local single node cannot demonstrate production failover.
+The local launcher lets contributors start Krikbuzz without sharing Atlas credentials, changing network access or consuming a shared cluster's storage. A single-node replica set supports the multi-document transactions used for scoring. A local single node cannot demonstrate production failover.
 
 ### Local development
 
@@ -30,6 +30,8 @@ Run `npm.cmd run local` from the root. The launcher sets its own database URI an
 The launcher uses a cached MongoDB 8.3.16 binary on Windows when available. Set `MONGOMS_SYSTEM_BINARY` to a compatible executable in the shell to avoid a download. API and browser tests start separate temporary replica sets and do not use the configured Atlas database.
 
 ### Atlas development
+
+The development API connected to Atlas with a database user scoped to `readWrite` on `krikbuzz`. A direct query confirmed that a newly registered fan persisted in Atlas. The fan signed out and back in during the same API session. Login after an API restart remains unverified.
 
 1. Use a dedicated Krikbuzz database on a free Atlas cluster. Restrict the database user to that database and allow only the necessary network addresses.
 2. Copy `.env.example` to the root `.env`. Set `MONGODB_URI` with the database name and a private `JWT_SECRET`. Keep the default API port for Vite.
@@ -110,6 +112,14 @@ The closing delivery, match update and prediction results share one MongoDB tran
 The public leaderboard sums scored picks per user across both innings. It awards 10 points for the correct range, 3 for an adjacent range and 0 otherwise. Equal totals share a rank with stable ordering by user ID. Repeated settlement cannot increment a separate counter. Each new cycle starts with empty standings.
 
 The browser uses over and innings completion events in the existing WebSocket feed to refresh the public leaderboard and authenticated prediction history over HTTP. Reconnection also refreshes results. This avoids broadcasting private picks. At higher traffic, simultaneous reads at over boundaries could require caching the public aggregation per completed over.
+
+## Delivery commentary
+
+At 2.5 seconds per ball, a request per delivery would consume 34,560 requests a day. Compare the account's actual allowance with [Groq rate limits](https://console.groq.com/docs/rate-limits) before deployment.
+
+After a commit, an optional worker sends only the outcome label to GPT-OSS 20B. It allows one request at a time, a six-second timeout, one retry after seven seconds and up to 30 attempts per process lifetime. A restart resets both the cache and the counter. This is not an account-wide quota guarantee.
+
+History and live balls expose `commentary.text` and `commentary.source` (`automatic` or `ai-cache`). The worker accepts only the exact outcome with limited surrounding language. Matching deliveries reuse the phrase. The browser adds free hits, no-ball totals and chase context from the scored delivery. Wording can change on replay because the cache is in memory. A distinct model response for every ball remains unverified.
 
 ## Fan chat
 

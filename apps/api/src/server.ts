@@ -1,3 +1,4 @@
+import { groqAnswers } from "./ask.js";
 import { calls } from "./commentary.js";
 import mongoose from "mongoose";
 import { env } from "./config.js";
@@ -14,6 +15,9 @@ try {
     env.JWT_SECRET,
     env.WEB_ORIGIN,
     groqModerator(env.GROQ_API_KEY),
+    env.AI_ANSWERS === "true" && env.GROQ_API_KEY
+      ? groqAnswers(env.GROQ_API_KEY)
+      : undefined,
   ).listen(env.PORT, () => log.info({ port: env.PORT }, "API ready"));
   const hub = attachHub(server, env.WEB_ORIGIN);
   if (env.GROQ_API_KEY && env.AI_COMMENTARY === "true")

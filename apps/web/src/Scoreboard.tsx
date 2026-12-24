@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { Ask } from "./Ask";
+import type { Session } from "@krikbuzz/shared";
 import {
+  teams,
+  players,
   finished,
   overDisplay,
   runRate,
@@ -20,35 +24,6 @@ function contextFor(b: BallEvent) {
   return null;
 }
 
-const teams = ["Mumbai Waves", "Delhi Kites"];
-const players = [
-  [
-    "A. Mehra",
-    "R. Joshi",
-    "V. Rao",
-    "S. Naik",
-    "K. Roy",
-    "D. Shah",
-    "N. Seth",
-    "Z. Khan",
-    "H. Jain",
-    "M. Lal",
-    "P. Das",
-  ],
-  [
-    "S. Bedi",
-    "I. Gill",
-    "A. Sen",
-    "R. Bose",
-    "N. Malik",
-    "Y. Suri",
-    "J. Kapoor",
-    "K. Nath",
-    "D. Yadav",
-    "T. Singh",
-    "V. Dutt",
-  ],
-];
 function Chip({ ball: b }: { ball: BallEvent }) {
   const text = b.wicket
     ? "W"
@@ -171,7 +146,9 @@ export function Scoreboard({
   board,
   connected,
   chat,
+  session,
 }: {
+  session?: Session;
   chat: React.ReactNode;
   board: Board;
   connected: boolean;
@@ -237,19 +214,24 @@ export function Scoreboard({
       </section>
       <section className="panel timeline px-4 sm:px-6 pb-4">
         <div className="flex gap-4 sm:gap-6 flex-wrap border-b border-stone-200">
-          {["Ball by ball", "Scorecard", "Fan chat"].map((name, i) => (
-            <button
-              key={name}
-              className="switch"
-              aria-pressed={tab === i}
-              onClick={() => setTab(i)}
-            >
-              {name}
-            </button>
-          ))}
+          {["Ball by ball", "Scorecard", "Fan chat", "Ask the Match"].map(
+            (name, i) => (
+              <button
+                key={name}
+                className="switch"
+                aria-pressed={tab === i}
+                onClick={() => setTab(i)}
+              >
+                {name}
+              </button>
+            ),
+          )}
         </div>
         <div hidden={tab !== 2}>{chat}</div>
-        {tab === 2 ? null : tab === 1 ? (
+        <div hidden={tab !== 3}>
+          <Ask key={session?.user.id} token={session?.token} />
+        </div>
+        {tab >= 2 ? null : tab === 1 ? (
           <>
             <Figures s={s} side={side} />
             {first && (

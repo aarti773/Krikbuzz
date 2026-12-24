@@ -119,3 +119,32 @@ test("only an admin can trigger a due tick", async () => {
   await Promise.all([post().expect(200), post().expect(200)]);
   expect(await Ball.countDocuments()).toBe(1);
 });
+
+test("Ask the Match authenticates and returns the persisted score at a sequence", async () => {
+  const url = "/api/matches/demo/ask";
+  await client.post(url).expect(401);
+  const { body } = await client
+    .post("/api/auth/signup")
+    .send({
+      name: "Reader",
+      email: "reader@example.org",
+      password: randomBytes(16).toString("hex"),
+    })
+    .expect(201);
+  const ask = (question: string) =>
+    client
+      .post(url)
+      .set("Authorization", "Bearer " + body.token)
+      .send({ question });
+  await ask(" ").expect(400);
+  await advance(new Date(2500), { kind: "bat", runs: 4 });
+  const result = await ask("What's the current score?").expect(200);
+  expect(result.body).toMatchObject({
+    source: "scorecard",
+    seq: 1,
+    innings: 1,
+    cycle: 1,
+  });
+  expect(result.body.answer).toContain("4/0");
+  expect((await ask("Predict the winner")).body.source).toBe("unavailable");
+});

@@ -99,6 +99,8 @@ try {
       assert.equal(await score.innerText(), "4/0");
       assert.equal(await page.getByRole("listitem").count(), 1);
     }
+    await page.getByRole("button", { name: "Ask the Match" }).click();
+    await page.getByText("Sign in to ask about the current innings.").waitFor();
     await page.getByText("Create account").click();
     await page.getByLabel("Display name").fill("Fan");
     const email = width + "@example.org",
@@ -114,6 +116,23 @@ try {
       assert.equal(await field.getAttribute("type"), "password");
       await field.press("Enter");
       await page.getByText("Welcome, Fan").waitFor();
+      await page.getByRole("button", { name: "Ask the Match" }).click();
+      const question = page.getByLabel("Ask about this innings");
+      if (width === 1280) {
+        await page.setViewportSize({ width: 893, height: 594 });
+        await question.waitFor({ state: "visible" });
+        assert((await question.boundingBox()).width >= 150);
+        await page.setViewportSize({ width, height: 800 });
+      }
+      assert((await question.boundingBox()).width >= 150);
+      await question.fill("Who will win?");
+      await question.press("Enter");
+      await page.getByText(/I can't verify that/).waitFor();
+      await page
+        .getByRole("button", { name: "Current score", exact: true })
+        .click();
+      await page.getByText(/Mumbai Waves are /).waitFor();
+      await page.getByRole("button", { name: "Ball by ball" }).click();
       if (action === "Create account")
         await page.getByRole("button", { name: "6-10" }).click();
       await page.getByText(/Prediction saved/).waitFor();

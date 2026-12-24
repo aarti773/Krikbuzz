@@ -1,3 +1,4 @@
+import {ask, type Writer} from "./ask.js";
 import { Router, type RequestHandler } from "express";
 import { pipeline } from "node:stream/promises";
 import { Match, Ball } from "./models.js";
@@ -52,7 +53,7 @@ async function* history(matchId: string, since: number, through: number) {
 export function matchRoutes(
   auth: RequestHandler,
   admin: RequestHandler,
-  moderate?: Moderator,
+  moderate?: Moderator, writer?:Writer,
 ) {
   const router = Router();
   router.use((_req, res, next) => {
@@ -91,6 +92,7 @@ export function matchRoutes(
     res.type("application/json");
     await pipeline(history(match._id, since, match.lastSeq), res);
   });
+  router.post("/:id/ask",auth,...ask(writer));
   router.post("/:id/predictions", auth, predict);
   router.get("/:id/predictions", auth, myPicks);
   router.get("/:id/leaderboard", leaderboard);

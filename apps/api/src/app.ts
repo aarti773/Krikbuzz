@@ -1,3 +1,4 @@
+import type {Writer} from "./ask.js";
 import express, {
   type RequestHandler,
   type ErrorRequestHandler,
@@ -54,7 +55,7 @@ export const adminOnly: RequestHandler = (_req, res, next) => {
 export function createApp(
   secret: string,
   origin: string,
-  moderate?: Moderator,
+  moderate?: Moderator, writer?:Writer,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -62,7 +63,7 @@ export function createApp(
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
   app.use(
     "/api/matches",
-    matchRoutes(authenticate(secret), adminOnly, moderate),
+    matchRoutes(authenticate(secret), adminOnly, moderate, writer),
   );
   app.get("/api/auth/me", authenticate(secret), (_req, res) =>
     res.json({ user: res.locals.user }),

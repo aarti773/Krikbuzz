@@ -10,6 +10,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 
 - Follow the score, run rate, current over and chase requirements without signing in.
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
+- Sign in to **Ask the Match** about the score, top scorer, boundaries, extras or chase. Each answer identifies the innings and delivery it describes.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Read recent fan messages in the match centre. Signed-in fans can post when moderation is configured and available.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
@@ -53,6 +54,7 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional, only for [admin provisioning](ARCHITECTURE.md#admin-provisioning) |
 | `GROQ_API_KEY` | Server-only key for [chat moderation](ARCHITECTURE.md#fan-chat). Omit for read-only chat. |
 | `AI_COMMENTARY` | Set to `true` with a Groq key to enable [cached outcome calls](ARCHITECTURE.md#delivery-commentary). Defaults to automatic wording. |
+| `AI_ANSWERS` | Set to `true` with a Groq key to enable [answer selection](ARCHITECTURE.md#ask-the-match). Defaults to scorecard wording. |
 | `VITE_API_URL` | Public API origin at web build time. Omit for the local proxy |
 
 ## API Reference
@@ -78,6 +80,7 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{cycle, predictions}` for the signed-in fan |
 | GET | `/api/matches/:id/leaderboard` | None | 200 · `{cycle, leaderboard}` with ranks and points across both innings |
 | GET | `/api/matches/:id/chat` | None | 200 · `{messages, enabled}` with the latest 50 messages |
+| POST | `/api/matches/:id/ask` | Bearer token, `question` (1–180 characters) | 200 · `{answer, source, cycle, innings, seq}`. Limited to 10 questions per fan per minute. |
 | POST | `/api/matches/:id/chat` | Bearer token, `text` (1–280 characters) | 201 · `{message}` |
 
 Chat permits five valid submission attempts per fan in ten seconds. Blocked content returns 422, excess requests return 429 and unavailable moderation returns 503.
@@ -120,7 +123,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Verified locally | Automatic prediction scoring, personal results and live match rankings |
 | Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
 | Verified locally | A live Groq response passed validation and was cached for matching outcomes. Uncached deliveries use automatic commentary. |
-| Planned | Match Q&A and innings summaries |
+| Verified locally | Ask the Match with live Groq answer selection, scorecard fallback and unsupported-question refusals |
+| Planned | Innings summaries |
 | Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
 | Pending setup | Dedicated evaluation accounts |
 

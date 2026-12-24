@@ -1,3 +1,4 @@
+import { coolingDown, requestMatchText } from "./matchText.js";
 type Facts = {
   wide?: boolean | null;
   noBall?: boolean | null;
@@ -32,30 +33,27 @@ function validCall(fact: string, line: string) {
 type Writer = (fact: string) => Promise<string>;
 export function groqWriter(key: string): Writer {
   return async (fact) => {
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        signal: AbortSignal.timeout(6000),
-        headers: {
-          Authorization: "Bearer " + key,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "openai/gpt-oss-20b",
-          reasoning_effort: "low",
-          max_completion_tokens: 512,
-          messages: [
-            {
-              role: "system",
-              content:
-                "Write one brief cricket radio call. Keep the supplied outcome verbatim, once. Frame it only with neutral words such as 'And', 'there it is,', 'that’s', 'a', 'here', 'this time' or 'on this delivery'. Use straight ASCII punctuation. No names, numbers, shot details, other events or explanation. Return only the call.",
-            },
-            { role: "user", content: fact },
-          ],
-        }),
+    const response = await requestMatchText({
+      method: "POST",
+      signal: AbortSignal.timeout(6000),
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify({
+        model: "openai/gpt-oss-20b",
+        reasoning_effort: "low",
+        max_completion_tokens: 512,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Write one brief cricket radio call. Keep the supplied outcome verbatim, once. Frame it only with neutral words such as 'And', 'there it is,', 'that’s', 'a', 'here', 'this time' or 'on this delivery'. Use straight ASCII punctuation. No names, numbers, shot details, other events or explanation. Return only the call.",
+          },
+          { role: "user", content: fact },
+        ],
+      }),
+    });
     if (!response.ok) throw Error("Commentary unavailable");
     const choice = (await response.json()).choices?.[0];
     if (choice?.finish_reason !== "stop") throw Error("Incomplete call");
@@ -77,6 +75,7 @@ export class Calls {
     const fact = outcome(ball);
     if (
       !this.write ||
+      coolingDown() ||
       !fact ||
       this.busy ||
       this.phrases.has(fact) ||
@@ -87,6 +86,7 @@ export class Calls {
     this.busy = true;
     try {
       for (let i = 0; i < 2 && this.attempts < 30; i++) {
+        if (coolingDown()) return;
         this.attempts++;
         try {
           const line = await this.write(fact);

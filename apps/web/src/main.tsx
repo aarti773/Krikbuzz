@@ -313,6 +313,7 @@ function App() {
             <Scoreboard
               board={board}
               connected={state === "Connected"}
+              session={session}
               chat={
                 <Chat key={session?.user.id} chat={chat} session={session} />
               }

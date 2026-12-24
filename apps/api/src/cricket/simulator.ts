@@ -1,3 +1,4 @@
+import { enrich } from "../summary.js";
 import { calls } from "../commentary.js";
 import mongoose from "mongoose";
 import { packDelivery } from "../deliveryStorage.js";
@@ -107,11 +108,15 @@ export async function advance(now = new Date(), outcome = draw()) {
           session,
         );
       }
-      return { nextAt, delivery };
+      return { nextAt, delivery, seq };
     },
     { writeConcern: { w: "majority" } },
   );
   if (result instanceof Date) return result;
+  if (result.delivery.inningsComplete)
+    void enrich(result.seq).catch(() =>
+      console.warn("Using scorecard highlights"),
+    );
   void calls.learn(result.delivery);
   return result.nextAt;
 }

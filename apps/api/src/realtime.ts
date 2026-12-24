@@ -91,7 +91,7 @@ export function attachHub(server: Server, origin: string) {
     try {
       const ball = await Ball.findOne({ matchId: "demo" })
         .sort({ seq: -1 })
-        .select("-_id -finalScorecard")
+        .select("-_id -finalScorecard -highlights")
         .lean();
       if (!ball) return;
       const text = JSON.stringify({ type: "ball", ...withCall(unpackDelivery(ball)) });

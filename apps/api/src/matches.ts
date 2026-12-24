@@ -1,3 +1,4 @@
+import {summary} from "./summary.js";
 import {ask, type Writer} from "./ask.js";
 import { Router, type RequestHandler } from "express";
 import { pipeline } from "node:stream/promises";
@@ -28,7 +29,7 @@ export async function* deliveries(
       matchId,
       seq: { $gt: cursor, $lte: through },
     })
-      .select("-_id -finalScorecard")
+      .select("-_id -finalScorecard -highlights")
       .sort({ seq: 1 })
       .limit(128)
       .lean();
@@ -60,6 +61,7 @@ export function matchRoutes(
     res.set("Cache-Control", "no-store");
     next();
   });
+  router.get("/:id/summary/:cycle/:innings",summary);
   router.use("/:id/chat", chatRoutes(auth, moderate));
   router.get("/", async (_req, res) => {
     const matches = await Match.find().sort({ _id: 1 }).lean();

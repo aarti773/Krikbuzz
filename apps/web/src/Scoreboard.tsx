@@ -1,3 +1,4 @@
+import { Summary } from "./Summary";
 import { useState } from "react";
 import { Ask } from "./Ask";
 import type { Session } from "@krikbuzz/shared";
@@ -233,6 +234,19 @@ export function Scoreboard({
         </div>
         {tab >= 2 ? null : tab === 1 ? (
           <>
+            {finished(s) && (
+              <Summary
+                key={cycle + "-" + innings}
+                cycle={cycle}
+                innings={innings}
+              />
+            )}
+            {innings === 2 && (
+              <Summary key={cycle + "-1"} cycle={cycle} innings={1} />
+            )}
+            {innings === 1 && !finished(s) && cycle > 1 && (
+              <Summary key={cycle - 1 + "-2"} cycle={cycle - 1} innings={2} />
+            )}
             <Figures s={s} side={side} />
             {first && (
               <details className="mt-5">

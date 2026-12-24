@@ -98,6 +98,11 @@ try {
       await page.getByText(/Simulation #2/).waitFor();
       assert.equal(await score.innerText(), "4/0");
       assert.equal(await page.getByRole("listitem").count(), 1);
+      await page.getByRole("button", { name: "Scorecard" }).click();
+      const recap = page.getByRole("list", { name: "Innings highlights" });
+      await recap.getByText(/Target reached/).waitFor();
+      assert.equal(await recap.getByRole("listitem").count(), 3);
+      await page.getByRole("button", { name: "Ball by ball" }).click();
     }
     await page.getByRole("button", { name: "Ask the Match" }).click();
     await page.getByText("Sign in to ask about the current innings.").waitFor();

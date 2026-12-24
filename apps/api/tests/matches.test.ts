@@ -148,3 +148,41 @@ test("Ask the Match authenticates and returns the persisted score at a sequence"
   expect(result.body.answer).toContain("4/0");
   expect((await ask("Predict the winner")).body.source).toBe("unavailable");
 });
+
+test("completed innings keep three grounded highlights across cycles", async () => {
+  const { enrich } = await import("../src/summary");
+  const url = "/api/matches/demo/summary/1/";
+  await client.get(url + "1").expect(404);
+  await client.get(url + "3").expect(400);
+  for (let i = 1; i <= 10; i++)
+    await advance(new Date(i * 2500), { kind: "bowled" });
+  const first = (await client.get(url + "1").expect(200)).body;
+  expect(first.source).toBe("scorecard");
+  expect(first.highlights).toHaveLength(3);
+  expect(first.highlights[0]).toContain("Target: 1");
+  expect(first.highlights[1]).toContain("No runs");
+  await advance(new Date(27500), { kind: "bat", runs: 4 });
+  await advance(new Date(30000), { kind: "wide" });
+  await expect(enrich(11, async () => ["999", "999", "999"])).rejects.toThrow(
+    "Unverified",
+  );
+  expect((await client.get(url + "2")).body.source).toBe("scorecard");
+  await enrich(11, async (groups) => groups.map((g) => g[1]));
+  const second = (await client.get(url + "2").expect(200)).body;
+  expect(second.source).toBe("ai-selected");
+  expect(second.highlights).toHaveLength(3);
+  expect(second.highlights[0]).toContain("Target reached");
+  expect(second.highlights[1]).toContain("S. Bedi");
+  await client.get(url + "1").expect(200, first);
+  expect(
+    (await client.get(path + "?since=10")).body.balls[0],
+  ).not.toHaveProperty("highlights");
+});
+
+test("recap distinguishes a tie from a one-run win", async () => {
+  const { facts } = await import("../src/summary");
+  const { newInnings } = await import("@krikbuzz/shared");
+  const chase = { ...newInnings(2), legalBalls: 120 };
+  expect(facts(chase, 1)[0][0]).toContain("won by 1 run.");
+  expect(facts({ ...chase, totalRuns: 1 }, 1)[0][0]).toContain("Match tied.");
+});

@@ -69,6 +69,7 @@ const ballSchema = new Schema(
       legalBalls: Number,
       target: Number,
     },
+    highlights: {type:[String],default:undefined},
     finalScorecard: Schema.Types.Mixed,
   },
   { versionKey: false },

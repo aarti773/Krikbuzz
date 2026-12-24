@@ -1,3 +1,4 @@
+import { enableSummaries } from "./summary.js";
 import { groqAnswers } from "./ask.js";
 import { calls } from "./commentary.js";
 import mongoose from "mongoose";
@@ -22,6 +23,8 @@ try {
   const hub = attachHub(server, env.WEB_ORIGIN);
   if (env.GROQ_API_KEY && env.AI_COMMENTARY === "true")
     calls.enable(env.GROQ_API_KEY);
+  if (env.AI_SUMMARIES === "true" && env.GROQ_API_KEY)
+    enableSummaries(env.GROQ_API_KEY);
   const stop = startSimulator(() =>
     log.error(
       "Delivery failed. Check replica set connectivity and transaction support.",

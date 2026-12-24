@@ -113,6 +113,12 @@ The public leaderboard sums scored picks per user across both innings. It awards
 
 The browser uses over and innings completion events in the existing WebSocket feed to refresh the public leaderboard and authenticated prediction history over HTTP. Reconnection also refreshes results. This avoids broadcasting private picks. At higher traffic, simultaneous reads at over boundaries could require caching the public aggregation per completed over.
 
+## Innings highlights
+
+The closing delivery holds the final scorecard. The recap endpoint uses that snapshot to calculate the result or target, batting leaders and boundary or bowling figures. It works across match resets without scanning the full delivery history.
+
+With `AI_SUMMARIES=true`, the simulator starts one background request after the closing transaction commits. Groq selects one verified line from each of three groups. The API stores the selection on the closing delivery only if all three lines match their groups exactly. The scorecard supplies the fallback during generation, after a timeout or on a shared model cooldown. The browser rechecks a fallback once after eight seconds. Replay excludes the stored highlights.
+
 ## Ask the Match
 
 Each authenticated question reads a single match snapshot. Supported phrases map to scorecard calculations. For example, required run rate uses six times the remaining runs divided by remaining legal balls. The API declines unsupported questions, including predictions and requests for a target before the chase. Responses identify the snapshot so fans can distinguish a past answer from a moving score.

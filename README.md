@@ -10,6 +10,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 
 - Follow the score, run rate, current over and chase requirements without signing in.
 - Switch between light and dark mode from the header. The browser remembers your preference when local storage is available.
+- Open Krikbuzz online once, then use the browser’s install option where supported. Offline, the last saved scorecard shows its update time and a warning until the feed reconnects.
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
 - Open **Scorecard** to review three highlights from a completed innings.
 - Sign in to **Ask the Match** about the score, top scorer, boundaries, extras or chase. Each answer identifies the innings and delivery it describes.
@@ -125,7 +126,8 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 
 | Status | Scope |
 | --- | --- |
-| Verified locally | Theme switching and persistence in Chrome and Edge at 360 px and 1280 px |
+| Verified locally | Chrome installability checks, offline scorecard reload and automatic reconnection. Hosted PWA verification pending. |
+| Verified in production | Dark mode persisted after a Chrome reload and the live feed reconnected. |
 | Working locally | Match view, API health and role checks |
 | Verified locally with Atlas | Fan registration, account persistence, sign-out and sign-in |
 | Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |

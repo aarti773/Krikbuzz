@@ -53,6 +53,10 @@ On 25 December 2026, `node tests/production-load.mjs` connected 50 clients from 
 
 Across 55 WebSocket ping/pong samples, median round-trip time was 202 ms and p95 was 240 ms. Over 12 live deliveries outside the reconnect window, the median difference between first and last receipt was 62 ms and the maximum was 73 ms. Neither measure captures database commit-to-screen latency. This short test did not measure container memory or long-term uptime.
 
+## Offline scorecard
+
+The web build fingerprints the static shell and writes a service worker with an explicit asset list. Navigation requests prefer the network. Static assets are served from the versioned cache. API requests bypass the worker. Each accepted snapshot or delivery replaces one public scorecard in local storage, including up to 30 recent deliveries. Authentication, personal predictions and chat are excluded. After a network outage the app fetches a fresh snapshot and subscribes from its sequence. Browser storage restrictions or eviction can prevent offline access.
+
 ## Production runtime
 
 Build the API with `docker build -t krikbuzz-api .` from the repository root. The build context includes only manifests, compiler configuration and backend/shared source. Inject `MONGODB_URI`, a production-only `JWT_SECRET` and `WEB_ORIGIN` at runtime. Expose the HTTP port specified by `PORT` (default 4000) through HTTPS with WebSocket upgrades on /ws. Set the health path to /api/health. Keep server secrets out of the frontend project.

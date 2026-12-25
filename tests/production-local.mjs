@@ -67,6 +67,24 @@ try {
     .getByText("Connected", { exact: true })
     .waitFor({ timeout: 15000 });
   console.log("Chrome cross-origin static bundle and socket passed");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  const cdp = await page.context().newCDPSession(page);
+  const manifest = await cdp.send("Page.getAppManifest");
+  assert.deepEqual(manifest.errors, []);
+  assert.equal(JSON.parse(manifest.data).display, "standalone");
+  await cdp.detach();
+  await page.context().setOffline(true);
+  await page.getByText("Offline / Saved scorecard").waitFor();
+  const score = await page.getByTestId("score").innerText();
+  const reload = await page.reload();
+  assert(reload.fromServiceWorker());
+  await page.getByText(/Scores may be out of date/).waitFor();
+  assert.equal(await page.getByTestId("score").innerText(), score);
+  await page.getByRole("button", { name: "Scorecard", exact: true }).click();
+  await page.getByRole("table").first().waitFor();
+  await page.context().setOffline(false);
+  await page.getByText("Connected", { exact: true }).waitFor();
+  console.log("Manifest, offline reload, scorecard and reconnection passed");
   await browser.close();
   const received = Array(50).fill(0);
   for (let i = 0; i < 50; i++) {

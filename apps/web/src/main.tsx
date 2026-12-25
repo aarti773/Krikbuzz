@@ -1,3 +1,4 @@
+import { restoreScore, saveScore } from "./offline";
 import { createRoot } from "react-dom/client";
 import { Chat, useChat } from "./Chat";
 import { Results } from "./Results";
@@ -286,13 +287,31 @@ function App() {
   const [saved, refresh] = useState(0);
   const [session, setSession] = useState<Session>();
   const [state, set] = useState("Connecting");
-  const [board, update] = useState<Board>();
+  const [snapshot, update] = useState(restoreScore);
+  const board = snapshot?.board;
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const sync = () => setOffline(!navigator.onLine);
+    window.addEventListener("offline", sync);
+    window.addEventListener("online", sync);
+    return () => {
+      window.removeEventListener("offline", sync);
+      window.removeEventListener("online", sync);
+    };
+  }, []);
   const seq = board?.lastSeq ?? 0;
   const [retry, setRetry] = useState(0);
   const chat = useChat(api, state === "Connected");
   useEffect(
-    () => subscribe(api, set, update, chat.receive),
-    [retry, chat.receive],
+    () => {
+      if (offline) {
+        set("Offline");
+        return;
+      }
+      set("Connecting");
+      return subscribe(api, set, (value) => update(saveScore(value)), chat.receive);
+    },
+    [retry, chat.receive, offline],
   );
   return (
     <>
@@ -334,6 +353,12 @@ function App() {
       </header>
       <main className="wrap py-4 sm:py-7">
         <h1 className="sr-only">Match centre</h1>
+        {snapshot && state !== "Connected" && (
+          <p className="panel mb-3 px-4 py-3 text-sm" role="status">
+            <strong>{offline ? "Offline" : "Reconnecting"} / Saved scorecard</strong>
+            {" - Last updated "}{new Date(snapshot.savedAt).toLocaleString()}. Scores may be out of date.
+          </p>
+        )}
         <div className="centre">
           {board ? (
             <Scoreboard

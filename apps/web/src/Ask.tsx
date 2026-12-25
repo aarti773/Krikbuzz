@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Voice } from "./Voice";
 const api = import.meta.env.VITE_API_URL ?? "";
 type Reply = {
   answer: string;
@@ -7,7 +8,7 @@ type Reply = {
   innings: number;
   seq: number;
 };
-export function Ask({ token }: { token?: string }) {
+export function Ask({ token, active }: { token?: string; active: boolean }) {
   const [question, setQuestion] = useState("");
   const [reply, setReply] = useState<Reply>();
   const [busy, setBusy] = useState(false);
@@ -74,10 +75,23 @@ export function Ask({ token }: { token?: string }) {
               setError("");
             }}
           />
-          <button className="shrink-0 rounded-lg bg-[var(--accent)] px-4 font-semibold text-white" disabled={busy || !question.trim()}>
+          <button
+            className="shrink-0 rounded-lg bg-[var(--accent)] px-4 font-semibold text-white"
+            disabled={busy || !question.trim()}
+          >
             Ask
           </button>
         </div>
+        {active && !busy && (
+          <Voice
+            key={question}
+            onText={(text) => {
+              setQuestion(text);
+              setReply(undefined);
+              setError("Check the wording, then press Ask.");
+            }}
+          />
+        )}
       </form>
       <div className="my-3 flex flex-wrap gap-2">
         {[

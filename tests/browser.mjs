@@ -38,6 +38,15 @@ try {
   for (const width of [360, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     page.setDefaultTimeout(8000);
+    await page.addInitScript((supported) => {
+      Object.defineProperty(window, "webkitSpeechRecognition", {value: undefined});
+      Object.defineProperty(window, "SpeechRecognition", {
+        value: supported ? class {
+          start() { window.testSpeech = this; }
+          abort() { this.cancelled = true; }
+        } : undefined,
+      });
+    }, width === 1280);
     await page.goto("http://localhost:15173");
     await page.getByText("Connected").waitFor();
     const toggle = (mode) => page.getByRole("button", {name: "Switch to " + mode + " mode"});
@@ -135,6 +144,22 @@ try {
       await page.getByText("Welcome, Fan").waitFor();
       await page.getByRole("button", { name: "Ask the Match" }).click();
       const question = page.getByLabel("Ask about this innings");
+      if (width === 360) {
+        await page.getByText(/Voice input unavailable/).waitFor();
+      } else {
+        const voice = page.getByRole("button", {name:"Voice input"});
+        await voice.click();
+        await page.evaluate(()=>window.testSpeech.onerror({error:"not-allowed"}));
+        await page.getByText(/Microphone access denied/).waitFor();
+        await voice.click();
+        await page.evaluate(()=>window.testSpeech.onresult({results:[[{transcript:"How many sixes?"}]]}));
+        await page.getByText(/Check the wording/).waitFor();
+        assert.equal(await question.inputValue(),"How many sixes?");
+        await voice.click();
+        await page.getByRole("button",{name:"Ball by ball"}).click();
+        await page.waitForFunction(()=>window.testSpeech.cancelled);
+        await page.getByRole("button",{name:"Ask the Match"}).click();
+      }
       if (width === 1280) {
         await page.setViewportSize({ width: 893, height: 594 });
         await question.waitFor({ state: "visible" });

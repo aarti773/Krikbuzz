@@ -141,6 +141,8 @@ With `AI_SUMMARIES=true`, the simulator starts one background request after the 
 
 ## Ask the Match
 
+Voice input uses browser speech recognition with the English (India) locale. The browser may process speech using an external service. Krikbuzz receives a transcript and sends text to the API only on submission. Leaving the tab or hiding the page cancels listening. Typed questions follow the same validation path.
+
 Each authenticated question reads a single match snapshot. Supported phrases map to scorecard calculations. For example, required run rate uses six times the remaining runs divided by remaining legal balls. The API declines unsupported questions, including predictions and requests for a target before the chase. Responses identify the snapshot so fans can distinguish a past answer from a moving score.
 
 By default the server returns the first verified answer. With `AI_ANSWERS=true`, Groq receives only candidate answers derived from the simulated match. User text and account data stay on the server. The model selects wording from those candidates. Only an exact match can be labelled `ai-selected`. A busy worker, provider failure, five-second timeout or unexpected wording returns the `scorecard` answer. Unsupported requests return `unavailable` without a provider call. Selection shares the commentary model quota and admits one request at a time with at least seven seconds between starts per process.

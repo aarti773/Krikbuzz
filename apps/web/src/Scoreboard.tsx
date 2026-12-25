@@ -230,7 +230,7 @@ export function Scoreboard({
         </div>
         <div hidden={tab !== 2}>{chat}</div>
         <div hidden={tab !== 3}>
-          <Ask key={session?.user.id} token={session?.token} />
+          <Ask key={session?.user.id} active={tab === 3} token={session?.token} />
         </div>
         {tab >= 2 ? null : tab === 1 ? (
           <>

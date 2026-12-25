@@ -14,6 +14,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
 - Open **Scorecard** to review three highlights from a completed innings.
 - Sign in to **Ask the Match** about the score, top scorer, boundaries, extras or chase. Each answer identifies the innings and delivery it describes.
+- In supported browsers, select **Voice input** and speak in English. Review or edit the transcript before pressing **Ask**. Typing remains available without microphone access.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Read recent fan messages in the match centre. Signed-in fans can post when moderation is configured and available.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
@@ -126,7 +127,8 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 
 | Status | Scope |
 | --- | --- |
-| Verified locally | Chrome installability checks, offline scorecard reload and automatic reconnection. Hosted PWA verification pending. |
+| Verified in production | Chrome reported no installability errors. The saved score and player tables survived an offline reload, and live updates reconnected. |
+| Tested locally | Voice transcripts, permission denial, cancellation and typing fallback with simulated browser speech events. Live microphone verification pending. |
 | Verified in production | Dark mode persisted after a Chrome reload and the live feed reconnected. |
 | Working locally | Match view, API health and role checks |
 | Verified locally with Atlas | Fan registration, account persistence, sign-out and sign-in |

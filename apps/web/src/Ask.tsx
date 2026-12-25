@@ -15,7 +15,11 @@ export function Ask({ token, active }: { token?: string; active: boolean }) {
   const [error, setError] = useState("");
   if (!token)
     return (
-      <p className="py-5 text-sm">Sign in to ask about the current innings.</p>
+      <p className="py-5 text-sm">
+        <a className="underline" href="#account">
+          Sign in to ask about the current innings.
+        </a>
+      </p>
     );
   async function submit(text: string) {
     if (busy || !text.trim()) return;

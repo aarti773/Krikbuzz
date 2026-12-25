@@ -53,6 +53,12 @@ On 25 December 2026, `node tests/production-load.mjs` connected 50 clients from 
 
 Across 55 WebSocket ping/pong samples, median round-trip time was 202 ms and p95 was 240 ms. Over 12 live deliveries outside the reconnect window, the median difference between first and last receipt was 62 ms and the maximum was 73 ms. Neither measure captures database commit-to-screen latency. This short test did not measure container memory or long-term uptime.
 
+## Wicket notifications
+
+Generate a stable VAPID pair with the web-push library and configure both values on the API host. Keep the private key out of browser builds. The API uses the public frontend origin as the VAPID subject. The browser requests permission after an explicit opt-in and registers a device subscription. MongoDB expires subscriptions after 30 minutes and the sender checks the deadline independently of TTL cleanup.
+
+After a wicket transaction commits, a background task sends the dismissal and score through the browser push service with a 30-second delivery lifetime. Requests run four at a time per wicket. The sender removes expired endpoints on HTTP 404 or 410. Delivery is best effort. The service worker shows the notification and opens or focuses the match when clicked. A simulated push event verifies local display only.
+
 ## Offline scorecard
 
 The web build fingerprints the static shell and writes a service worker with an explicit asset list. Navigation requests prefer the network. Static assets are served from the versioned cache. API requests bypass the worker. Each accepted snapshot or delivery replaces one public scorecard in local storage, including up to 30 recent deliveries. Authentication, personal predictions and chat are excluded. After a network outage the app fetches a fresh snapshot and subscribes from its sequence. Browser storage restrictions or eviction can prevent offline access.

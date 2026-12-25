@@ -80,7 +80,7 @@ try {
   assert(reload.fromServiceWorker());
   await page.getByText(/Scores may be out of date/).waitFor();
   assert.equal(await page.getByTestId("score").innerText(), score);
-  await page.getByRole("button", { name: "Scorecard", exact: true }).click();
+  await page.getByRole("link", { name: "Scorecard", exact: true }).click();
   await page.getByRole("table").first().waitFor();
   await page.context().setOffline(false);
   await page.getByText("Connected", { exact: true }).waitFor();

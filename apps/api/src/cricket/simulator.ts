@@ -1,3 +1,4 @@
+import { notifyWicket } from "../alerts.js";
 import { enrich } from "../summary.js";
 import { calls } from "../commentary.js";
 import mongoose from "mongoose";
@@ -108,7 +109,7 @@ export async function advance(now = new Date(), outcome = draw()) {
           session,
         );
       }
-      return { nextAt, delivery, seq };
+      return { nextAt, delivery, seq, innings, totalRuns, wickets, legalBalls };
     },
     { writeConcern: { w: "majority" } },
   );
@@ -117,6 +118,15 @@ export async function advance(now = new Date(), outcome = draw()) {
     void enrich(result.seq).catch(() =>
       console.warn("Using scorecard highlights"),
     );
+  if (result.delivery.wicket)
+    void notifyWicket({
+      seq: result.seq,
+      innings: result.innings,
+      batterIndex: result.delivery.batterIndex,
+      runs: result.totalRuns,
+      wickets: result.wickets,
+      legalBalls: result.legalBalls,
+    }).catch(() => console.warn("Wicket alerts unavailable"));
   void calls.learn(result.delivery);
   return result.nextAt;
 }

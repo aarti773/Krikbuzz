@@ -186,3 +186,73 @@ test("recap distinguishes a tie from a one-run win", async () => {
   expect(facts(chase, 1)[0][0]).toContain("won by 1 run.");
   expect(facts({ ...chase, totalRuns: 1 }, 1)[0][0]).toContain("Match tied.");
 });
+
+test("wicket alerts require sign-in, validate destinations and expire", async () => {
+  const { configurePush, Subscription, notifyWicket } =
+    await import("../src/alerts");
+  const push = await import("web-push");
+  const keys = push.generateVAPIDKeys();
+  configurePush(keys.publicKey, keys.privateKey, "https://example.org");
+  const path = "/api/alerts";
+  await client.get(path).expect(401);
+  const { body } = await client
+    .post("/api/auth/signup")
+    .send({
+      name: "Fan",
+      email: "alerts@example.org",
+      password: randomBytes(20).toString("hex"),
+    })
+    .expect(201);
+  const auth = "Bearer " + body.token;
+  const data = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/example",
+    keys: {
+      p256dh: push.generateVAPIDKeys().publicKey,
+      auth: randomBytes(16).toString("base64url"),
+    },
+  };
+  await client
+    .get(path)
+    .set("Authorization", auth)
+    .expect(200, { publicKey: keys.publicKey });
+  await client
+    .post(path)
+    .set("Authorization", auth)
+    .send({ ...data, endpoint: "https://example.org/invalid" })
+    .expect(400);
+  const subscribe = () =>
+    client.post(path).set("Authorization", auth).send(data).expect(200);
+  await subscribe();
+  await subscribe();
+  expect(await Subscription.countDocuments()).toBe(1);
+  const event = {
+    seq: 2,
+    innings: 1,
+    batterIndex: 0,
+    runs: 4,
+    wickets: 1,
+    legalBalls: 2,
+  };
+  const messages: string[] = [];
+  const collect = async (_sub: unknown, payload: string) =>
+    messages.push(JSON.parse(payload).body);
+  await notifyWicket(event, collect);
+  expect(messages).toEqual([
+    "A. Mehra bowled. Mumbai Waves 4/1 after 0.2 overs.",
+  ]);
+  await Subscription.updateMany({}, { $set: { expires: new Date(0) } });
+  await notifyWicket(event, collect);
+  expect(messages).toHaveLength(1);
+  await subscribe();
+  await notifyWicket(event, async () => {
+    throw { statusCode: 410 };
+  });
+  expect(await Subscription.countDocuments()).toBe(0);
+  await subscribe();
+  await client
+    .delete(path)
+    .set("Authorization", auth)
+    .send({ endpoint: data.endpoint })
+    .expect(204);
+  expect(await Subscription.countDocuments()).toBe(0);
+});

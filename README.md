@@ -8,6 +8,8 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 
 ## Features
 
+Use the match navigation to switch between [Ball by ball](https://krikbuzz-arena.netlify.app/#live), Scorecard, Predictions, Leaderboard, Fan chat and Ask the Match. Each view has a shareable link. Switching views keeps the live feed and your sign-in session active.
+
 - Follow the score, run rate, current over and chase requirements without signing in.
 - Switch between light and dark mode from the header. The browser remembers your preference when local storage is available.
 - Open Krikbuzz online once, then use the browser’s install option where supported. Offline, the last saved scorecard shows its update time and a warning until the feed reconnects.
@@ -15,6 +17,7 @@ Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follo
 - Open **Scorecard** to review three highlights from a completed innings.
 - Sign in to **Ask the Match** about the score, top scorer, boundaries, extras or chase. Each answer identifies the innings and delivery it describes.
 - In supported browsers, select **Voice input** and speak in English. Review or edit the transcript before pressing **Ask**. Typing remains available without microphone access.
+- When push is configured, signed-in fans can enable wicket alerts for 30 minutes under **Fan account**. Alerts stay active on that browser after sign-out. Turn them off before leaving a shared device.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
 - Read recent fan messages in the match centre. Signed-in fans can post when moderation is configured and available.
 - Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
@@ -60,6 +63,7 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 | `AI_COMMENTARY` | Set to `true` with a Groq key to enable [cached outcome calls](ARCHITECTURE.md#delivery-commentary). Defaults to automatic wording. |
 | `AI_ANSWERS` | Set to `true` with a Groq key to enable [answer selection](ARCHITECTURE.md#ask-the-match). Defaults to scorecard wording. |
 | `AI_SUMMARIES` | Set to `true` with a Groq key for [innings highlight selection](ARCHITECTURE.md#innings-highlights). Defaults to scorecard highlights. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Optional server-side Web Push key pair. Only the public key is returned to signed-in browsers. |
 | `VITE_API_URL` | Public API origin at web build time. Omit for the local proxy |
 
 ## API Reference
@@ -86,6 +90,9 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | GET | `/api/matches/:id/leaderboard` | None | 200 · `{cycle, leaderboard}` with ranks and points across both innings |
 | GET | `/api/matches/:id/summary/:cycle/:innings` | None | 200 · `{seq, source, highlights}` for a completed innings, otherwise 404 |
 | GET | `/api/matches/:id/chat` | None | 200 · `{messages, enabled}` with the latest 50 messages |
+| GET | `/api/alerts` | Bearer token | 200 · `{publicKey}`, null when disabled |
+| POST | `/api/alerts` | Bearer token, browser push subscription | 200 · `{expires}` |
+| DELETE | `/api/alerts` | Bearer token, `{endpoint}` | 204 |
 | POST | `/api/matches/:id/ask` | Bearer token, `question` (1–180 characters) | 200 · `{answer, source, cycle, innings, seq}`. Limited to 10 questions per fan per minute. |
 | POST | `/api/matches/:id/chat` | Bearer token, `text` (1–280 characters) | 201 · `{message}` |
 
@@ -128,7 +135,8 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Status | Scope |
 | --- | --- |
 | Verified in production | Chrome reported no installability errors. The saved score and player tables survived an offline reload, and live updates reconnected. |
-| Tested locally | Voice transcripts, permission denial, cancellation and typing fallback with simulated browser speech events. Live microphone verification pending. |
+| Verified locally | Voice input, editable transcripts and typing fallback. Hosted microphone verification pending. |
+| Tested locally | Wicket subscriptions and a simulated Chrome push event. Live push delivery pending. |
 | Verified in production | Dark mode persisted after a Chrome reload and the live feed reconnected. |
 | Working locally | Match view, API health and role checks |
 | Verified locally with Atlas | Fan registration, account persistence, sign-out and sign-in |

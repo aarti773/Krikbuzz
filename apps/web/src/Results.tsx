@@ -23,16 +23,18 @@ export function Results({
   api,
   session,
   board,
+  mine,
   saved,
   connected,
 }: {
   api: string;
   session?: Session;
   board: Board;
+  mine: boolean;
   saved: number;
   connected: boolean;
 }) {
-  const [mine, setMine] = useState(false);
+
   const [results, setResults] = useState<{
     rows: Row[];
     picks: PickResult[];
@@ -89,22 +91,7 @@ export function Results({
   const own = results?.rows.find((row) => row.userId === session?.user.id);
   return (
     <section className="panel standings" aria-label="Prediction results">
-      <div className="flex gap-4 border-b border-stone-200">
-        <button
-          className="switch"
-          aria-pressed={!mine}
-          onClick={() => setMine(false)}
-        >
-          Leaderboard
-        </button>
-        <button
-          className="switch"
-          aria-pressed={mine}
-          onClick={() => setMine(true)}
-        >
-          My Predictions
-        </button>
-      </div>
+      <h2>{mine ? "My Predictions" : "Leaderboard"}</h2>
       <p className="py-3 text-xs text-stone-600" role="status">
         {!connected
           ? "Last known results"

@@ -1,3 +1,4 @@
+import { Alerts } from "./Alerts";
 import { restoreScore, saveScore } from "./offline";
 import { createRoot } from "react-dom/client";
 import { Chat, useChat } from "./Chat";
@@ -72,7 +73,7 @@ function Account({
     }
   }
   return (
-    <section id="account" className="panel account p-5">
+    <section className="panel account p-5">
       <div className="tag">
         <UserRound size={16} /> Fan account
       </div>
@@ -80,6 +81,7 @@ function Account({
         <>
           <h2 className="break-all">Welcome, {session.user.name}</h2>
           <p role="status">Signed in for this page session.</p>
+          <Alerts token={session.token} />
           <button
             className="primary"
             onClick={() => {
@@ -283,7 +285,32 @@ function PredictionBox({
     </section>
   );
 }
+const pages = [
+  ["live", "Ball by ball"],
+  ["scorecard", "Scorecard"],
+  ["predictions", "Predictions"],
+  ["leaderboard", "Leaderboard"],
+  ["chat", "Fan chat"],
+  ["ask", "Ask the Match"],
+] as const;
+function currentPage() {
+  const id = location.hash.slice(1);
+  return id === "account" || pages.some(([slug]) => slug === id) ? id : "live";
+}
 function App() {
+  const [page, setPage] = useState(currentPage);
+  const title = pages.find(([slug]) => slug === page)?.[1] ?? "Fan account";
+  useEffect(() => {
+    function navigate() {
+      setPage(currentPage());
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    document.title = title + " | Krikbuzz";
+  }, [title]);
   const [saved, refresh] = useState(0);
   const [session, setSession] = useState<Session>();
   const [state, set] = useState("Connecting");
@@ -302,24 +329,36 @@ function App() {
   const seq = board?.lastSeq ?? 0;
   const [retry, setRetry] = useState(0);
   const chat = useChat(api, state === "Connected");
-  useEffect(
-    () => {
-      if (offline) {
-        set("Offline");
-        return;
-      }
-      set("Connecting");
-      return subscribe(api, set, (value) => update(saveScore(value)), chat.receive);
-    },
-    [retry, chat.receive, offline],
-  );
+  useEffect(() => {
+    if (offline) {
+      set("Offline");
+      return;
+    }
+    set("Connecting");
+    return subscribe(
+      api,
+      set,
+      (value) => update(saveScore(value)),
+      chat.receive,
+    );
+  }, [retry, chat.receive, offline]);
   return (
     <>
       <header>
         <div className="wrap flex items-center justify-between py-3">
-          <strong className="wordmark">krikbuzz</strong>
-          <a className="ml-auto mr-3 sm:mr-5 text-sm truncate max-w-32" href="#account">
-            {session?.user.name ?? "Account"}
+          <a className="wordmark" href="#live">
+            krikbuzz
+          </a>
+          <a
+            aria-label="Fan account"
+            aria-current={page === "account" ? "page" : undefined}
+            className="account-link ml-auto mr-3 sm:mr-5 text-sm"
+            href="#account"
+          >
+            <UserRound size={17} />
+            <span className="truncate max-w-32">
+              {session?.user.name ?? "Sign in"}
+            </span>
           </a>
           <div className="flex shrink-0 items-center gap-2 text-sm">
             <span
@@ -351,17 +390,37 @@ function App() {
           <ThemeToggle />
         </div>
       </header>
+      <nav aria-label="Match centre" className="match-nav">
+        <div className="wrap">
+          {pages.map(([slug, label]) => (
+            <a
+              key={slug}
+              href={"#" + slug}
+              aria-current={page === slug ? "page" : undefined}
+            >
+              {label}
+            </a>
+          ))}
+        </div>
+      </nav>
       <main className="wrap py-4 sm:py-7">
-        <h1 className="sr-only">Match centre</h1>
+        <h1 className="sr-only">{title}</h1>
         {snapshot && state !== "Connected" && (
           <p className="panel mb-3 px-4 py-3 text-sm" role="status">
-            <strong>{offline ? "Offline" : "Reconnecting"} / Saved scorecard</strong>
-            {" - Last updated "}{new Date(snapshot.savedAt).toLocaleString()}. Scores may be out of date.
+            <strong>
+              {offline ? "Offline" : "Reconnecting"} / Saved scorecard
+            </strong>
+            {" - Last updated "}
+            {new Date(snapshot.savedAt).toLocaleString()}. Scores may be out of
+            date.
           </p>
         )}
-        <div className="centre">
-          {board ? (
+        <div className={"centre view-" + page}>
+          {page === "account" ? (
+            <Account session={session} setSession={setSession} />
+          ) : board ? (
             <Scoreboard
+              page={page}
               board={board}
               connected={state === "Connected"}
               session={session}
@@ -376,7 +435,7 @@ function App() {
                 : "Loading scorecard…"}
             </p>
           )}
-          {board && (
+          {board && page === "predictions" && (
             <PredictionBox
               onSaved={() => refresh((n) => n + 1)}
               board={board}
@@ -390,8 +449,9 @@ function App() {
               ].join("-")}
             />
           )}
-          {board && (
+          {board && (page === "predictions" || page === "leaderboard") && (
             <Results
+              mine={page === "predictions"}
               key={board.cycle + "-" + session?.user.id}
               board={board}
               session={session}
@@ -400,7 +460,6 @@ function App() {
               connected={state === "Connected"}
             />
           )}
-          <Account session={session} setSession={setSession} />
         </div>
       </main>
     </>

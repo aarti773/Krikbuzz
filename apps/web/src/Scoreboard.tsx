@@ -1,5 +1,4 @@
 import { Summary } from "./Summary";
-import { useState } from "react";
 import { Ask } from "./Ask";
 import type { Session } from "@krikbuzz/shared";
 import {
@@ -146,15 +145,16 @@ function Figures({ s, side }: { s: Innings; side: number }) {
 export function Scoreboard({
   board,
   connected,
+  page,
   chat,
   session,
 }: {
   session?: Session;
+  page: string;
   chat: React.ReactNode;
   board: Board;
   connected: boolean;
 }) {
-  const [tab, setTab] = useState(0);
   const { scorecard: s, firstInnings: first, innings, cycle, recent } = board;
   const side = innings - 1;
   const last = recent[0];
@@ -213,26 +213,20 @@ export function Scoreboard({
             )}
         </div>
       </section>
-      <section className="panel timeline px-4 sm:px-6 pb-4">
-        <div className="flex gap-4 sm:gap-6 flex-wrap border-b border-stone-200">
-          {["Ball by ball", "Scorecard", "Fan chat", "Ask the Match"].map(
-            (name, i) => (
-              <button
-                key={name}
-                className="switch"
-                aria-pressed={tab === i}
-                onClick={() => setTab(i)}
-              >
-                {name}
-              </button>
-            ),
-          )}
+      <section
+        hidden={!["live", "scorecard", "chat", "ask"].includes(page)}
+        className="panel timeline px-4 sm:px-6 pb-4"
+      >
+        <div hidden={page !== "chat"}>{chat}</div>
+        <div hidden={page !== "ask"}>
+          <Ask
+            key={session?.user.id}
+            active={page === "ask"}
+            token={session?.token}
+          />
         </div>
-        <div hidden={tab !== 2}>{chat}</div>
-        <div hidden={tab !== 3}>
-          <Ask key={session?.user.id} active={tab === 3} token={session?.token} />
-        </div>
-        {tab >= 2 ? null : tab === 1 ? (
+        {page !== "live" && page !== "scorecard" ? null : page ===
+          "scorecard" ? (
           <>
             {finished(s) && (
               <Summary

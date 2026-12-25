@@ -4,6 +4,7 @@ import { Ball, Match } from "./models.js";
 import {unpackDelivery, withCall} from './deliveryStorage.js'
 import { deliveries, parseSince } from "./matches.js";
 import { chatEvents } from "./chat.js";
+import { deliveryEvents } from "./cricket/simulator.js";
 
 type Peer = { cursor: number; through: number; busy: boolean; alive: boolean };
 function send(ws: WebSocket, text: string) {
@@ -83,7 +84,20 @@ export function attachHub(server: Server, origin: string) {
       })
       .catch(() => ws.close(1011, "Subscription failed"));
   });
-  // One indexed read per active hub, independent of the number of fans.
+  function publish(ball: { seq: number; batterRuns?: number | null }) {
+    if (!peers.size) return;
+    const text = JSON.stringify({ type: "ball", ...withCall(ball) });
+    for (const [ws, p] of peers) {
+      if (ball.seq <= p.through) continue;
+      p.through = ball.seq;
+      if (p.busy) continue;
+      if (ball.seq === p.cursor + 1) {
+        if (send(ws, text)) p.cursor = ball.seq;
+      } else void replay(ws, p);
+    }
+  }
+  deliveryEvents.on("committed", publish);
+  // Recover missed process events through the same cursor checks.
   let reading = false;
   const poll = setInterval(async () => {
     if (reading || !peers.size) return;
@@ -94,21 +108,13 @@ export function attachHub(server: Server, origin: string) {
         .select("-_id -finalScorecard -highlights")
         .lean();
       if (!ball) return;
-      const text = JSON.stringify({ type: "ball", ...withCall(unpackDelivery(ball)) });
-      for (const [ws, p] of peers) {
-        if (ball.seq <= p.through) continue;
-        p.through = ball.seq;
-        if (p.busy) continue;
-        if (ball.seq === p.cursor + 1) {
-          if (send(ws, text)) p.cursor = ball.seq;
-        } else void replay(ws, p);
-      }
+      publish(unpackDelivery(ball));
     } catch {
       for (const ws of peers.keys()) ws.close(1011, "Feed interrupted");
     } finally {
       reading = false;
     }
-  }, 200);
+  }, 2000);
   const heartbeat = setInterval(() => {
     for (const [ws, p] of peers) {
       if (!p.alive) {
@@ -120,6 +126,7 @@ export function attachHub(server: Server, origin: string) {
     }
   }, 15000);
   function close() {
+    deliveryEvents.off("committed", publish);
     chatEvents.off("accepted", broadcast);
     clearInterval(poll);
     clearInterval(heartbeat);

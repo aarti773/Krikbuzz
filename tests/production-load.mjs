@@ -25,7 +25,13 @@ async function connect(f) {
   ws.on("error", () => errors++);
   ws.on("message", (raw) => {
     const b = JSON.parse(raw.toString());
-    if (b.type === "ball") f.seen.push({ seq: b.seq, t: performance.now() });
+    if (b.type === "ball")
+      f.seen.push({
+        seq: b.seq,
+        t: performance.now(),
+        age: Date.now() - Date.parse(b.createdAt),
+        afterCommit: Date.now() - Date.parse(b.committedAt),
+      });
   });
   await once(ws, "open");
   const start = performance.now();
@@ -77,10 +83,14 @@ try {
     unordered += ids.filter((n, i) => i && n < ids[i - 1]).length;
     for (let i = initial + 1; i <= end; i++) if (!unique.has(i)) missing++;
   }
-  const spread = [];
+  const spread = [],
+    ages = [], direct = [];
   for (const seq of [start, end - 5])
     for (let i = 0; i < 6; i++) {
-      const times = fans.map((f) => f.seen.find((e) => e.seq === seq + i)?.t);
+      const events = fans.map((f) => f.seen.find((e) => e.seq === seq + i));
+      const times = events.map((e) => e.t);
+      ages.push(...events.map((e) => e.age));
+      direct.push(...events.map(e => e.afterCommit).filter(Number.isFinite));
       spread.push(Math.max(...times) - Math.min(...times));
     }
   const rtt = fans.flatMap((f) => f.rtt);
@@ -100,9 +110,23 @@ try {
     p95RTT: pct(rtt, 0.95),
     medianSpread: pct(spread, 0.5),
     maxSpread: Math.round(Math.max(...spread)),
+    // Cross-machine wall clocks. Includes the transaction, excludes rendering.
+    liveSamples: ages.length,
+    directSamples: direct.length,
+    maxAfterCommitMs: direct.length ? Math.max(...direct) : null,
+    p95AfterCommitMs: direct.length ? pct(direct, 0.95) : null,
+    minAgeMs: Math.min(...ages),
+    medianAgeMs: pct(ages, 0.5),
+    p95AgeMs: pct(ages, 0.95),
+    maxAgeMs: Math.max(...ages),
+    atLeastOneSecond: ages.filter((age) => age >= 1000).length,
   });
   assert.equal(missing + duplicates + unordered + errors, 0);
   assert.equal(rtt.length, 55);
+  assert(
+    ages.every((age) => Number.isFinite(age) && age >= 0),
+    "Check timestamps and clock skew",
+  );
 } finally {
   for (const f of fans) f.ws?.terminate();
 }

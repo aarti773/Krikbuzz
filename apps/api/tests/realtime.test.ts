@@ -76,6 +76,9 @@ test("reconnect catches a new delivery committed during paused replay", async ()
     await expect.poll(() => fan.messages.length).toBe(3);
     await tick(5);
     await expect.poll(() => fan.messages.length).toBe(4);
+    expect(fan.messages[3].committedAt).toBeTypeOf("string");
+    const replay = await original("demo", 4, 5).next();
+    expect(fan.messages[3]).toMatchObject(JSON.parse(JSON.stringify(replay.value)));
     expect(fan.messages.map((b) => b.seq)).toEqual([2, 3, 4, 5]);
     fan.socket.close();
     await expect.poll(() => hub.peers()).toBe(0);

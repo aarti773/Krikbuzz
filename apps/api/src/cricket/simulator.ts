@@ -1,4 +1,5 @@
 import { notifyWicket } from "../alerts.js";
+import { EventEmitter } from "node:events";
 import { enrich } from "../summary.js";
 import { calls } from "../commentary.js";
 import mongoose from "mongoose";
@@ -14,6 +15,7 @@ import {
 } from "@krikbuzz/shared";
 
 const interval = 2500;
+export const deliveryEvents = new EventEmitter();
 function draw(): Outcome {
   const p = Math.random();
   if (p < 0.035) return { kind: "wide" };
@@ -109,11 +111,18 @@ export async function advance(now = new Date(), outcome = draw()) {
           session,
         );
       }
-      return { nextAt, delivery, seq, innings, totalRuns, wickets, legalBalls };
+      return { nextAt, delivery, seq, innings, totalRuns, wickets, legalBalls, cycle, target };
     },
     { writeConcern: { w: "majority" } },
   );
   if (result instanceof Date) return result;
+  // Publish only after the transaction succeeds, never from a retried callback.
+  deliveryEvents.emit("committed", {
+    matchId: "demo", seq: result.seq, cycle: result.cycle, innings: result.innings,
+    createdAt: now, committedAt: new Date(), ...result.delivery,
+    scoreAfter: { runs: result.totalRuns, wickets: result.wickets,
+      legalBalls: result.legalBalls, target: result.target },
+  });
   if (result.delivery.inningsComplete)
     void enrich(result.seq).catch(() =>
       console.warn("Using scorecard highlights"),

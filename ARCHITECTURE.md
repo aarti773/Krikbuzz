@@ -109,7 +109,9 @@ A deterministic 176-delivery sample including final scorecards measured 59,210 b
 
 ## WebSocket delivery and recovery
 
-The browser reads the demo snapshot and subscribes with its lastSeq. The server registers each socket before reading the latest committed sequence. One indexed query every 200 ms per active hub checks the newest demo ball. This avoids per-fan polling and covers deliveries committed by the admin endpoint. The trade-off is recurring database reads and up to one polling interval of added delay under normal conditions.
+The browser reads the demo snapshot and subscribes with its lastSeq. The server registers each socket before reading the latest committed sequence. The simulator and admin route publish directly to the in-process hub after MongoDB acknowledges the transaction. Direct messages include committedAt for timing. An indexed read every two seconds while fans are connected recovers missed events through the same cursor checks. Replay uses persisted fields and omits committedAt.
+
+Before direct publication, a production run from cursor 9079 through 9098 delivered all 950 expected events to 50 clients. Across two six-ball live windows, 102 of 600 receipts took at least one second from createdAt (median 869 ms, p95 1,387 ms, maximum 1,407 ms). This includes transaction time and possible clock skew. Run `node tests/production-load.mjs` after deploying to compare tick-to-receipt and commit-to-receipt times. Neither includes browser rendering.
 
 Each socket tracks its cursor and highest known sequence. A single replay reader uses the same ordered pages as HTTP. New commits extend its target during replay. A subscriber receives the next live ball directly only when caught up. The browser ignores duplicates and reconnects after a gap using its last processed sequence. Retry delays increase with jitter up to 15 seconds. A page refresh starts from a fresh snapshot.
 
@@ -161,7 +163,7 @@ At 2.5 seconds per ball, a request per delivery would consume 34,560 requests a 
 
 After a commit, an optional worker sends only the outcome label to GPT-OSS 20B. It allows one request at a time, a six-second timeout, one retry after seven seconds and up to 30 attempts per process lifetime. A restart resets both the cache and the counter. This is not an account-wide quota guarantee.
 
-History and live balls expose `commentary.text` and `commentary.source` (`automatic` or `ai-cache`). The worker accepts only the exact outcome with limited surrounding language. Matching deliveries reuse the phrase. The browser adds free hits, no-ball totals and chase context from the scored delivery. Wording can change on replay because the cache is in memory. A distinct model response for every ball remains unverified.
+History and live balls expose `commentary.text` and `commentary.source`. With commentary enabled, the worker accepts only the exact outcome with limited surrounding language (`ai-cache`). Until a phrase is available, the sequence selects a prepared line for the scored outcome (`prepared`). No-balls with bat runs always use prepared wording to preserve both facts. Disabled commentary uses basic labels (`automatic`). The browser adds free hits, no-ball totals and chase context. A cache change can alter wording on replay. The service does not generate a fresh model response for each delivery.
 
 ## Fan chat
 

@@ -3,12 +3,37 @@ import { Chat, useChat } from "./Chat";
 import { Results } from "./Results";
 import { Scoreboard } from "./Scoreboard";
 import { subscribe, type Board } from "./feed";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Moon, Sun } from "lucide-react";
 import { useState, useEffect, type FormEvent } from "react";
 import { ArrowRight, RefreshCw, UserRound } from "lucide-react";
 import type { Session } from "@krikbuzz/shared";
 import "./style.css";
 const api = import.meta.env.VITE_API_URL ?? "";
+function ThemeToggle() {
+  const root = document.documentElement;
+  const [dark, setDark] = useState(root.dataset.theme === "dark");
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  return (
+    <button
+      className="theme-toggle"
+      aria-label={label}
+      title={label}
+      onClick={() => {
+        const theme = dark ? "light" : "dark";
+        root.dataset.theme = theme;
+        setDark(!dark);
+        try {
+          localStorage.setItem("krikbuzz.theme", theme);
+        } catch {
+          // Keep the selected theme for this page session.
+        }
+      }}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </button>
+  );
+}
+
 function Account({
   session,
   setSession,
@@ -274,10 +299,10 @@ function App() {
       <header>
         <div className="wrap flex items-center justify-between py-3">
           <strong className="wordmark">krikbuzz</strong>
-          <a className="ml-auto mr-5 text-sm truncate max-w-32" href="#account">
+          <a className="ml-auto mr-3 sm:mr-5 text-sm truncate max-w-32" href="#account">
             {session?.user.name ?? "Account"}
           </a>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex shrink-0 items-center gap-2 text-sm">
             <span
               className={
                 "size-2 rounded-full " +
@@ -304,6 +329,7 @@ function App() {
               </button>
             )}
           </div>
+          <ThemeToggle />
         </div>
       </header>
       <main className="wrap py-4 sm:py-7">

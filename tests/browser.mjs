@@ -34,12 +34,23 @@ try {
     },
   });
   await web.listen();
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch({ channel: process.env.TEST_BROWSER || "chrome" });
   for (const width of [360, 1280]) {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     page.setDefaultTimeout(8000);
     await page.goto("http://localhost:15173");
     await page.getByText("Connected").waitFor();
+    const toggle = (mode) => page.getByRole("button", {name: "Switch to " + mode + " mode"});
+    const background = () => page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
+    const light = await background();
+    await toggle("dark").press("Enter");
+    await page.reload();
+    await page.getByText("Connected").waitFor();
+    assert.notEqual(await background(), light);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await toggle("light").click();
+    assert.equal(await background(),light);
+    await toggle("dark").click();
     const score = page.getByTestId("score");
     const start = width === 360 ? 0 : 2;
     assert.equal(await score.innerText(), start + "/0");
@@ -115,6 +126,7 @@ try {
       const field = page.getByLabel("Password", { exact: true });
       assert.equal(await field.getAttribute("type"), "password");
       await field.fill(password);
+      assert.equal(await page.getByRole("button",{name:"Show password"}).count(),1);
       await page.getByRole("button", { name: "Show password" }).press("Space");
       assert.equal(await field.getAttribute("type"), "text");
       await page.getByRole("button", { name: "Hide password" }).click();

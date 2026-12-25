@@ -281,9 +281,11 @@ export function Scoreboard({
                     <span className="ml-2 text-xs text-stone-500">
                       {b.commentary?.source === "ai-cache"
                         ? "AI · cached"
-                        : b.commentary?.source === "prepared"
-                          ? "Prewritten"
-                          : "Automatic"}
+                        : b.commentary?.source === "ai-bundle"
+                          ? "AI · pre-generated"
+                          : b.commentary?.source === "prepared"
+                            ? "Prewritten"
+                            : "Automatic"}
                     </span>
                     <div className="text-slate-600 text-xs">
                       {players[1 - side][6 + b.bowlerIndex]} to{" "}

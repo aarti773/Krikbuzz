@@ -28,14 +28,14 @@ test("only one generation runs, and only matching events reuse the result", asyn
   const calls = new Calls(write);
   const ball = { batterRuns: 4 };
   const job = calls.learn(ball);
-  expect(calls.describe(ball).source).toBe("prepared");
+  expect(calls.describe(ball).source).toBe("ai-bundle");
   await calls.learn(ball);
   await job;
   expect(calls.describe(ball)).toEqual({
     source: "ai-cache",
     text: "That's a four!",
   });
-  expect(calls.describe({ batterRuns: 6 }).source).toBe("prepared");
+  expect(calls.describe({ batterRuns: 6 }).source).toBe("ai-bundle");
   expect(write).toHaveBeenCalledTimes(1);
 });
 test("a failed request and invented retry leave the local call intact", async () => {
@@ -49,7 +49,7 @@ test("a failed request and invented retry leave the local call intact", async ()
   await vi.advanceTimersByTimeAsync(8000);
   await job;
   expect(write).toHaveBeenCalledTimes(2);
-  expect(calls.describe({ batterRuns: 6 }).source).toBe("prepared");
+  expect(calls.describe({ batterRuns: 6 }).source).toBe("ai-bundle");
 });
 test("all 14 outcomes have distinct, replayable calls before any model request", () => {
   const write = vi.fn(async () => "Wide");
@@ -64,7 +64,7 @@ test("all 14 outcomes have distinct, replayable calls before any model request",
   ];
   const lines = outcomes.map((ball) => {
     const first = calls.describe({ ...ball, seq: 1 });
-    expect(first.source).toBe("prepared");
+    expect(first.source).toBe("ai-bundle");
     expect(first.text).toMatch(/^[^\r\n]{3,64}$/);
     expect(calls.describe({ ...ball, seq: 1 })).toEqual(first);
     expect(calls.describe({ ...ball, seq: 2 }).text).not.toBe(first.text);

@@ -7,69 +7,36 @@ type Facts = {
   batterRuns?: number | null;
 };
 
-// Pre-generated calls use only the scored outcome, including bat runs on a no-ball.
-const prepared: Record<string, readonly string[]> = {
-  "Dot ball": [
-    "Dot ball. The score holds.",
-    "No run this time.",
-    "Nothing added off that delivery.",
-  ],
-  Single: [
-    "One run off the bat.",
-    "A single keeps the score moving.",
-    "One more for the batting side.",
-  ],
+// Reviewed Groq GPT-OSS 120B output, indexed by scored outcome.
+const bundled: Record<string, readonly string[]> = {
+  "Dot ball": ["No run, dot ball.", "Nothing there, dot ball."],
+  Single: ["A single to the total.", "One run added.", "Just a single."],
   "Two runs": [
     "Two more on the board.",
-    "A pair of runs off the bat.",
-    "Two runs from that delivery.",
+    "A couple of runs.",
+    "Two added to the total.",
   ],
-  "Three runs": [
-    "Three off the bat.",
-    "Three more for the batting side.",
-    "That adds three to the total.",
+  "Three runs": ["Three runs added.", "Three more to the tally."],
+  Four: ["Four runs on the board.", "Four added."],
+  Six: ["Six added to the total.", "Six runs in one hit."],
+  Wide: ["Wide, one extra.", "Extra run, wide ball."],
+  Bowled: ["Clean bowled.", "Out, bowled."],
+  "No-ball": [
+    "No-ball, one penalty run.",
+    "Penalty run for no-ball.",
+    "One extra, no-ball.",
   ],
-  Four: [
-    "Four off the bat!",
-    "A boundary for four.",
-    "Four more on the board.",
-  ],
-  Six: [
-    "Six off the bat!",
-    "Over the rope for six.",
-    "Six more for the batting side.",
-  ],
-  Bowled: [
-    "Bowled! A wicket falls.",
-    "Through to the stumps. Bowled!",
-    "The bowler strikes. Bowled!",
-  ],
-  Wide: [
-    "Wide. One extra.",
-    "A wide adds one to the total.",
-    "Wide called. The ball won't count.",
-  ],
-  "No-ball": ["No-ball. One extra.", "Just the penalty off that no-ball."],
-  "No-ball plus Single": [
-    "No-ball and a single off the bat.",
-    "Two in all, including the no-ball.",
-  ],
+  "No-ball plus Single": ["One run, plus no-ball.", "No-ball and a single."],
   "No-ball plus Two runs": [
-    "No-ball and two off the bat.",
-    "Three in all, including the no-ball.",
+    "Two runs, plus no-ball.",
+    "No-ball with a couple.",
   ],
   "No-ball plus Three runs": [
-    "No-ball and three off the bat.",
-    "Four in all, including the no-ball.",
+    "Three runs, plus no-ball.",
+    "No-ball and a three.",
   ],
-  "No-ball plus Four": [
-    "No-ball and four off the bat!",
-    "Five in all, including the no-ball.",
-  ],
-  "No-ball plus Six": [
-    "No-ball and six off the bat!",
-    "Seven in all, including the no-ball.",
-  ],
+  "No-ball plus Four": ["Four runs, plus no-ball.", "No-ball and a four."],
+  "No-ball plus Six": ["Six runs, plus no-ball.", "No-ball and a six."],
 };
 
 function outcome(b: Facts) {
@@ -181,10 +148,10 @@ export class Calls {
   describe(b: Facts) {
     const fact = outcome(b);
     const phrase = this.phrases.get(fact);
-    const options = this.write && prepared[fact];
+    const options = this.write && bundled[fact];
     if (options && !phrase)
       return {
-        source: "prepared" as const,
+        source: "ai-bundle" as const,
         text: options[(b.seq ?? 0) % options.length],
       };
     return {

@@ -45,7 +45,9 @@ The development API connected to Atlas with a database user scoped to `readWrite
 
 ## Admin provisioning
 
-For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADMIN_PASSWORD` privately for `npm.cmd run admin -w api`. Remove the credentials from the environment afterward. The command creates a new account and cannot promote an existing fan. Evaluation accounts have yet to be provisioned.
+For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADMIN_PASSWORD` privately for `npm.cmd run admin -w api`. Remove the credentials from the environment afterward. The command creates a new account and cannot promote an existing fan.
+
+The local evaluation launcher creates two accounts in a temporary replica set, generates a session signing key and binds the API to loopback. Vite routes demo requests through the local proxy. The launcher overrides the configured database URI and disables Groq and Web Push. Never provision the documented demo passwords on Atlas.
 
 ## Production WebSocket load test
 
@@ -64,6 +66,8 @@ After a wicket transaction commits, a background task sends the dismissal and sc
 The web build fingerprints the static shell and writes a service worker with an explicit asset list. Navigation requests prefer the network. Static assets are served from the versioned cache. API requests bypass the worker. Each accepted snapshot or delivery replaces one public scorecard in local storage, including up to 30 recent deliveries. Authentication, personal predictions and chat are excluded. After a network outage the app fetches a fresh snapshot and subscribes from its sequence. Browser storage restrictions or eviction can prevent offline access.
 
 ## Production runtime
+
+On 25 December 2026, with the developer’s match tabs closed, the probe made no requests for 1,200 seconds. Revision `07eed2e` advanced from sequence 9558 to 10032. All 474 intervals between consecutive stored timestamps were at most 2.768 seconds (median 2.500 seconds). CORS checks passed. On return, the socket replayed two balls in order and received two more. Deplexo reported 64.3 MiB of 128 MiB in use before the test and 62.7 MiB (49.0%) afterward. These readings do not capture peak usage or establish long-term stability. The probe cannot exclude other visitors.
 
 Build the API with `docker build -t krikbuzz-api .` from the repository root. The build context includes only manifests, compiler configuration and backend/shared source. Inject `MONGODB_URI`, a production-only `JWT_SECRET` and `WEB_ORIGIN` at runtime. Expose the HTTP port specified by `PORT` (default 4000) through HTTPS with WebSocket upgrades on /ws. Set the health path to /api/health. Keep server secrets out of the frontend project.
 
@@ -118,6 +122,10 @@ Each socket tracks its cursor and highest known sequence. A single replay reader
 The hub pings every 15 seconds and terminates sockets that miss a heartbeat or exceed 512 KiB of queued output. Reconnection recovers from persisted deliveries. Invalid subscriptions close with code 1008. The initial feed is read-only and scoped to demo.
 
 The local 50-client test measures one tick from before the database transaction to receipt by each client on the same machine. Use `npm.cmd test -w api -- tests/realtime.test.ts --reporter=verbose --silent=false` after building to inspect latency. Sustained production load, slow links and hosting timeouts require separate verification.
+
+## Production delivery timing
+
+On 25 December 2026, the 50-client test against Deplexo revision `07eed2e` received all 900 expected events from sequences 9356–9373 in order, without duplicates or socket errors. Five returning clients recovered in 1,048 ms. Across 12 live deliveries to 50 clients, all 600 receipts carried a commit timestamp. Time from database confirmation to client receipt was 331 ms at p95 and 838 ms maximum. From the simulator timestamp, the median was 737 ms, p95 was 1,411 ms and the maximum was 1,918 ms. Of 600 receipts, 100 took at least one second by this measure. Both measurements depend on clock alignment and exclude rendering.
 
 ## Local WebSocket load test
 

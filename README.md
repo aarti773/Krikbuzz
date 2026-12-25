@@ -48,6 +48,25 @@ Open [Krikbuzz](http://localhost:5173). The [API health check](http://localhost:
 
 Local mode requires no credentials. The first run may download MongoDB. See [Database setup](ARCHITECTURE.md#database-setup) for Atlas, local storage and troubleshooting.
 
+### Test logins
+
+After `npm.cmd ci`, run `npm.cmd run demo` from the repository root and open [localhost:5173](http://localhost:5173). Stop any existing local server first. The demo starts with a fresh temporary database and disables external AI and push services.
+
+| Local role | Email | Demo password |
+| --- | --- | --- |
+| Fan | `fan@example.test` | `local-demo-fan` |
+| Admin | `admin@example.test` | `local-demo-admin` |
+
+Both roles use the same interface. Only an admin can trigger a due delivery through `POST /api/matches/demo/simulate`. With the demo running, open a second terminal in the repository root and run
+
+```powershell
+node tests/demo-roles.mjs
+```
+
+The check expects `401` when signed out, `403` as a fan and `200` as an admin. A successful request returns the next scheduled time and respects the existing delivery interval.
+
+For the [hosted app](https://krikbuzz-arena.netlify.app/#account), create a separate fan account. Production admin access is private.
+
 ## Environment Variables
 
 To use an existing database, copy `.env.example` to `.env` in the repository root, set `MONGODB_URI` and `JWT_SECRET`, then run `npm.cmd run dev`. Keep secrets out of Git and browser builds.
@@ -153,9 +172,9 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Verified in production | Public match centre, cross-origin API access, live WebSocket updates and ordered replay |
 | Manually verified in production | Sign-in, predictions, fan chat and Ask the Match |
 | Production load test | 50 clients received 950 expected delivery events with no gaps, duplicates or ordering errors. Five clients reconnected and caught up. |
-| Pending production retest | 102 of 600 timed receipts took at least one second from the simulator timestamp. Direct post-commit delivery passed the local 50-client test. |
-| Pending verification | [Extended unattended simulation and production memory use](ARCHITECTURE.md#production-runtime) |
-| Pending setup | Dedicated evaluation accounts |
+| Production latency | All 600 timed receipts reached 50 clients within 838 ms of database confirmation. From the simulator timestamp, 100 took at least one second. |
+| Verified in production | [20-minute idle check](ARCHITECTURE.md#production-runtime) recorded 474 new deliveries, a maximum gap of 2.768 seconds and ordered replay on return. Long-term uptime and memory stability remain unverified. |
+| Verified locally | Both demo accounts can sign in. The simulation endpoint returns 403 for the fan and 200 for the admin. |
 
 ## AI Usage Log
 

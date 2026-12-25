@@ -22,7 +22,7 @@ try {
     env.AI_ANSWERS === "true" && env.GROQ_API_KEY
       ? groqAnswers(env.GROQ_API_KEY)
       : undefined,
-  ).listen(env.PORT, "0.0.0.0", () =>
+  ).listen(env.PORT, process.argv.includes("--demo") ? "127.0.0.1" : "0.0.0.0", () =>
     log.info({ port: env.PORT }, "API ready"),
   );
   const hub = attachHub(server, env.WEB_ORIGIN);

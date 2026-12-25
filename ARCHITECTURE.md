@@ -49,9 +49,19 @@ For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADM
 
 ## Production runtime
 
-[Vercel supports Node.js 26.x](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions) for builds and Functions. Local checks used Node.js 26.15.0 on Windows. Vercel selects minor and patch versions. Verify the deployed Linux build, native bcrypt loading, database connectivity, origin policy and authentication before release.
+Build the API with `docker build -t krikbuzz-api .` from the repository root. The build context includes only manifests, compiler configuration and backend/shared source. Inject `MONGODB_URI`, a production-only `JWT_SECRET` and `WEB_ORIGIN` at runtime. Expose the HTTP port specified by `PORT` (default 4000) through HTTPS with WebSocket upgrades on /ws. Set the health path to /api/health. Keep server secrets out of the frontend project.
 
-The current API starts a listening server. A Vercel entry point must reuse database connections across requests and keep the local launcher out of production. The ₹0 hosting constraint rules out paid upgrades. [WebSocket connections close at the function duration limit](https://vercel.com/docs/functions/websockets). Reconnect and replay can restore clients, but continuous simulation without viewers remains unresolved. Free hosting capacity and AI quotas through 31 January 2027 are unverified.
+For an isolated hosting trial, use a separate database with a scoped user and keep AI disabled until connectivity is confirmed. Avoid a local simulator writing to the trial database. With all viewers closed, run `node tests/deployment.mjs https://api.example.org https://web.example.org 1200` using the actual origins. The probe compares sequence progress across a 20-minute quiet interval and checks CORS, ordered replay and subsequent WebSocket traffic. Check delivery timestamps for gaps, review host logs and test 50 concurrent clients separately. The probe alone cannot rule out other viewers or producers.
+
+Reserve the Netlify production hostname before setting the API's `WEB_ORIGIN`. Set the matching HTTPS API origin in Netlify as `VITE_API_URL`. The build checks the origin before Vite embeds it. Netlify preview domains are separate origins and cannot use production credentials through the configured browser policy. CORS is a browser policy. Protected API routes still require authentication.
+
+[Netlify Free](https://www.netlify.com/pricing/) caps monthly usage at 300 credits. Production deploys consume 15 credits each, and requests and bandwidth also count. Monitor team usage because reaching the cap can pause sites. [Deplexo Free](https://deplexo.com/free-hosting) advertises no idle sleep, 128 MB RAM, 250 MB disk and 100 monthly build minutes. Verify Linux image acceptance, bcrypt, Atlas connectivity, ingress headers, WSS upgrades and memory under sustained load before selecting it. Atlas Free limits are shared across the cluster, including 500 connections, 100 operations per second and 10 GB each way per rolling seven days.
+
+### Local production build check
+
+Build from the repository root with `VITE_API_URL=http://127.0.0.1:14001 npm run build` in a POSIX shell, or set `$env:VITE_API_URL='http://127.0.0.1:14001'` for the build in a temporary PowerShell session. Run `node tests/production-local.mjs` with Chrome installed. This test uses a temporary replica set and disables external AI requests.
+
+On Windows with Node.js 26.15.0 the API advanced from sequence 1 to 5 over 12 seconds without viewers. The test checked CORS preflight, rejected an untrusted WebSocket origin, verified replay and opened the static app in Chrome on a separate origin. All 50 sockets received at least six deliveries over 16 seconds. API peak resident memory was 106.3 MiB. This short sample excludes Linux container overhead, external AI calls and sustained authentication traffic. It does not establish capacity on Deplexo.
 
 ## T20 scoring
 

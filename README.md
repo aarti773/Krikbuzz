@@ -108,9 +108,15 @@ Stop the local servers first. Run the build before the browser checks, which req
 
 ## Deployment
 
-**Frontend.** Vercel is the proposed host. Run `npm ci` and `npm run build` from the repository root with Node.js 26.x. The static output is in `apps/web/dist`. Deployment verification is pending.
+Krikbuzz separates static delivery from live match processing. The browser loads the app from Netlify and connects directly to the API over HTTPS and to `/ws` over WSS. Only the API connects to MongoDB Atlas.
 
-**Backend.** Hosting is undecided. Vercel remains a candidate. No host has been verified for persistent WebSocket delivery or continuous simulation without connected viewers. See [runtime constraints](ARCHITECTURE.md#production-runtime).
+| Component | Deployment configuration |
+| --- | --- |
+| Netlify frontend | Import the repository root. `netlify.toml` selects Node.js 26, builds the shared package and web app, and publishes `apps/web/dist`. Set only `VITE_API_URL` to the HTTPS API origin. Rebuild when it changes. |
+| Node.js API | Run the root Dockerfile with one persistent instance. Route HTTPS and WebSocket upgrades to port 4000. Set `WEB_ORIGIN` to the exact production Netlify origin. Use origins without trailing slashes. |
+| MongoDB Atlas | Scope the API database user to `readWrite` on `krikbuzz`. Keep `MONGODB_URI`, `JWT_SECRET` and provider keys in the backend environment. |
+
+**Deployment status.** Netlify is configured. Deplexo is a candidate pending [hosted checks](ARCHITECTURE.md#production-runtime) for WebSocket upgrades, memory use and uninterrupted simulation without viewers. Public deployment remains unverified.
 
 ## Feature Status
 

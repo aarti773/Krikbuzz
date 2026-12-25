@@ -154,7 +154,7 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Status | Scope |
 | --- | --- |
 | Verified in production | Chrome reported no installability errors. The saved score and player tables survived an offline reload, and live updates reconnected. |
-| Verified locally | Voice input, editable transcripts and typing fallback. Hosted microphone verification pending. |
+| Hosted voice test | Chrome transcribed synthetic speech into the editable question field with a test session. Physical microphone verification remains open. Typed questions reached the live API. |
 | Verified in production | A live wicket notification reached Microsoft Edge after opt-in. |
 | Verified in production | Dark mode persisted after a Chrome reload and the live feed reconnected. |
 | Working locally | Match view, API health and role checks |
@@ -166,13 +166,13 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Verified locally | Prediction submission, saved picks and over locking |
 | Verified locally | Automatic prediction scoring, personal results and live match rankings |
 | Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
-| Verified locally | With commentary enabled, all 14 outcomes have reviewed, pre-generated Groq commentary. Validated runtime calls are cached by outcome. |
+| Commentary | Local tests cover all 14 outcomes. A production sample of 120 stored deliveries and four live events used pre-generated Groq commentary. |
 | Verified locally | Ask the Match with live Groq answer selection, scorecard fallback and unsupported-question refusals |
 | Verified locally | Live Groq selection of three scorecard-backed highlights for a simulated innings, with persistence verified after reconnecting to MongoDB |
 | Verified in production | Public match centre, cross-origin API access, live WebSocket updates and ordered replay |
 | Manually verified in production | Sign-in, predictions, fan chat and Ask the Match |
 | Production load test | 50 clients received 950 expected delivery events with no gaps, duplicates or ordering errors. Five clients reconnected and caught up. |
-| Production latency | All 600 timed receipts reached 50 clients within 838 ms of database confirmation. From the simulator timestamp, 100 took at least one second. |
+| Production latency | In the latest [50-client test](ARCHITECTURE.md#production-delivery-timing), all 600 timed receipts arrived within 885 ms of the simulator timestamp and 363 ms of database confirmation. |
 | Verified in production | [20-minute idle check](ARCHITECTURE.md#production-runtime) recorded 474 new deliveries, a maximum gap of 2.768 seconds and ordered replay on return. Long-term uptime and memory stability remain unverified. |
 | Verified locally | Both demo accounts can sign in. The simulation endpoint returns 403 for the fan and 200 for the admin. |
 

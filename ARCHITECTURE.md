@@ -125,6 +125,8 @@ The local 50-client test measures one tick from before the database transaction 
 
 ## Production delivery timing
 
+After the settlement changes on 25 December 2026, 50 clients received all 900 expected events across sequences 10621–10638 without gaps, duplicates, ordering errors or socket errors. Five clients caught up in 1,077 ms. Across 600 live receipts, simulator-to-client time was 690 ms median, 836 ms p95 and 885 ms maximum. From database confirmation, p95 was 185 ms and the maximum was 363 ms. The test ran from one machine and excludes rendering. These results describe the sampled windows only.
+
 On 25 December 2026, the 50-client test against Deplexo revision `07eed2e` received all 900 expected events from sequences 9356–9373 in order, without duplicates or socket errors. Five returning clients recovered in 1,048 ms. Across 12 live deliveries to 50 clients, all 600 receipts carried a commit timestamp. Time from database confirmation to client receipt was 331 ms at p95 and 838 ms maximum. From the simulator timestamp, the median was 737 ms, p95 was 1,411 ms and the maximum was 1,918 ms. Of 600 receipts, 100 took at least one second by this measure. Both measurements depend on clock alignment and exclude rendering.
 
 ## Local WebSocket load test

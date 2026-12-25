@@ -106,6 +106,8 @@ Stop the local servers first. Run the build before the browser checks, which req
 | `npm.cmd run smoke` | Chrome account flows, scorecards and reconnect recovery at 360 px and 1280 px, plus desktop chase and cycle transitions |
 | `npm.cmd run load:local` | 60 local WebSocket clients over 25 deliveries, including forced reconnects, replay and heartbeat checks. See [local measurements](ARCHITECTURE.md#local-websocket-load-test). |
 
+Run `node tests/production-load.mjs` only for a planned [50-client production check](ARCHITECTURE.md#production-websocket-load-test). It opens real connections to the hosted match.
+
 ## Deployment
 
 Krikbuzz separates static delivery from live match processing. The browser loads the app from Netlify and connects directly to the API over HTTPS and to `/ws` over WSS. Only the API connects to MongoDB Atlas.
@@ -116,7 +118,7 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Node.js API | Run the root Dockerfile with one persistent instance. Route HTTPS and WebSocket upgrades to port 4000. Set `WEB_ORIGIN` to the exact production Netlify origin. Use origins without trailing slashes. |
 | MongoDB Atlas | Scope the API database user to `readWrite` on `krikbuzz`. Keep `MONGODB_URI`, `JWT_SECRET` and provider keys in the backend environment. |
 
-**Deployment status.** Netlify is configured. Deplexo is a candidate pending [hosted checks](ARCHITECTURE.md#production-runtime) for WebSocket upgrades, memory use and uninterrupted simulation without viewers. Public deployment remains unverified.
+**Live deployment.** [Open Krikbuzz on Netlify](https://krikbuzz-arena.netlify.app/) or check [Deplexo API health](https://krikbuzz-api.de.deplexo.com/api/health). A signed-out Chrome session loaded the scorecard and received consecutive deliveries over WSS.
 
 ## Feature Status
 
@@ -134,7 +136,10 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Verified locally | A live Groq response passed validation and was cached for matching outcomes. Uncached deliveries use automatic commentary. |
 | Verified locally | Ask the Match with live Groq answer selection, scorecard fallback and unsupported-question refusals |
 | Verified locally | Live Groq selection of three scorecard-backed highlights for a simulated innings, with persistence verified after reconnecting to MongoDB |
-| Pending verification | Production deployment and a load test with at least 50 simultaneous WebSocket clients |
+| Verified in production | Public match centre, cross-origin API access, live WebSocket updates and ordered replay |
+| Manually verified in production | Sign-in, predictions, fan chat and Ask the Match |
+| Production load test | 50 clients received 950 expected delivery events with no gaps, duplicates or ordering errors. Five clients reconnected and caught up. |
+| Pending verification | [Extended unattended simulation and production memory use](ARCHITECTURE.md#production-runtime) |
 | Pending setup | Dedicated evaluation accounts |
 
 ## AI Usage Log

@@ -47,6 +47,12 @@ The development API connected to Atlas with a database user scoped to `readWrite
 
 For a configured database, build the workspace and supply `ADMIN_EMAIL` and `ADMIN_PASSWORD` privately for `npm.cmd run admin -w api`. Remove the credentials from the environment afterward. The command creates a new account and cannot promote an existing fan. Evaluation accounts have yet to be provisioned.
 
+## Production WebSocket load test
+
+On 25 December 2026, `node tests/production-load.mjs` connected 50 clients from one machine to the Deplexo demo feed using the Netlify origin. All clients started from cursor 2416. Across sequences 2417–2435, all 950 expected events arrived without gaps, duplicates, ordering errors or socket errors. Five clients disconnected after the first live window. All five replayed through sequence 2429 within 1,053 ms of starting reconnection.
+
+Across 55 WebSocket ping/pong samples, median round-trip time was 202 ms and p95 was 240 ms. Over 12 live deliveries outside the reconnect window, the median difference between first and last receipt was 62 ms and the maximum was 73 ms. Neither measure captures database commit-to-screen latency. This short test did not measure container memory or long-term uptime.
+
 ## Production runtime
 
 Build the API with `docker build -t krikbuzz-api .` from the repository root. The build context includes only manifests, compiler configuration and backend/shared source. Inject `MONGODB_URI`, a production-only `JWT_SECRET` and `WEB_ORIGIN` at runtime. Expose the HTTP port specified by `PORT` (default 4000) through HTTPS with WebSocket upgrades on /ws. Set the health path to /api/health. Keep server secrets out of the frontend project.

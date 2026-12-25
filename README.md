@@ -15,7 +15,7 @@ Use the match navigation to switch between [Ball by ball](https://krikbuzz-arena
 - Open Krikbuzz online once, then use the browser’s install option where supported. Offline, the last saved scorecard shows its update time and a warning until the feed reconnects.
 - Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
 - Open **Scorecard** to review three highlights from a completed innings.
-- Sign in to **Ask the Match** about the score, top scorer, boundaries, extras or chase. Each answer identifies the innings and delivery it describes.
+- Sign in to **Ask the Match** about the score, boundaries, extras or chase. **Top scorer** checks the current innings. Ask “Who is the top scorer for this match?” to compare both innings, including ties.
 - In supported browsers, select **Voice input** and speak in English. Review or edit the transcript before pressing **Ask**. Typing remains available without microphone access.
 - When push is configured, signed-in fans can enable wicket alerts for 30 minutes under **Fan account**. Alerts stay active on that browser after sign-out. Turn them off before leaving a shared device.
 - Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
@@ -57,7 +57,7 @@ After `npm.cmd ci`, run `npm.cmd run demo` from the repository root and open [lo
 | Fan | `fan@example.test` | `local-demo-fan` |
 | Admin | `admin@example.test` | `local-demo-admin` |
 
-Both roles use the same interface. Only an admin can trigger a due delivery through `POST /api/matches/demo/simulate`. With the demo running, open a second terminal in the repository root and run
+Sign in as admin and open **Account → Match simulation → Run due delivery** to check the next scheduled delivery. The server advances play only when a ball is due. Fans cannot see the control or call `POST /api/matches/demo/simulate`. To verify both roles, open a second terminal in the repository root and run
 
 ```powershell
 node tests/demo-roles.mjs

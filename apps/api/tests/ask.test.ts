@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { newInnings, score } from "@krikbuzz/shared";
+import { newInnings, score, players } from "@krikbuzz/shared";
 import { answers, respond } from "../src/ask";
 test("chase uses only legal deliveries and the stored target", () => {
   const s = score(newInnings(12), { kind: "wide" }).state;
@@ -8,6 +8,20 @@ test("chase uses only legal deliveries and the stored target", () => {
   expect(answers("Extras", s, 1)[0]).toContain("1");
   expect(answers("runs needed", newInnings(), 0)).toEqual([]);
 });
+test("match top scorer compares both innings and includes ties", () => {
+  const q = "Who is the top scorer for this match?";
+  const first = newInnings(), second = newInnings(19);
+  expect(answers(q, first, 0)[0]).toContain("No batter");
+  first.batters[0].runs = 18;
+  expect(answers(q, first, 0)[0]).toContain("18 by A. Mehra");
+  second.batters[0].runs = 9;
+  expect(answers(q, second, 1, first)[0]).toContain("18 by A. Mehra");
+  expect(answers("Top scorer this innings", second, 1, first)[0]).toContain("9 by");
+  second.batters[0].runs = 18;
+  expect(answers(q, second, 1, first)[0]).toContain("A. Mehra and " + players[1][0]);
+  expect(answers(q, second, 1)).toEqual([]);
+});
+
 test("joint top scorers are reported together", () => {
   const s = newInnings();
   s.batters[0].runs = s.batters[1].runs = 5;

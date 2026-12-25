@@ -36,6 +36,39 @@ function ThemeToggle() {
   );
 }
 
+function MatchAdmin({ token }: { token: string }) {
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("");
+  async function simulate() {
+    setBusy(true);
+    setStatus("");
+    try {
+      const response = await fetch(api + "/api/matches/demo/simulate", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw Error();
+      const { nextAt } = await response.json();
+      setStatus("Request accepted. Next scheduled delivery at " + new Date(nextAt).toLocaleTimeString() + ".");
+    } catch {
+      setStatus("Could not run the simulator. Check your connection and admin session.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="my-4 border-y border-stone-400 py-4">
+      <h3 className="font-semibold">Match simulation</h3>
+      <p className="text-sm">The match runs automatically. This action advances play only when a delivery is due.</p>
+      <button className="my-2 rounded-md border px-4 py-2 font-semibold" disabled={busy} onClick={simulate}>
+        {busy ? "Checking…" : "Run due delivery"}
+      </button>
+      <div role="status" className="text-sm">{status}</div>
+    </section>
+  );
+}
+
 function Account({
   session,
   setSession,
@@ -75,13 +108,14 @@ function Account({
   return (
     <section className="panel account p-5">
       <div className="tag">
-        <UserRound size={16} /> Fan account
+        <UserRound size={16} /> {session?.user.role === "admin" ? "Admin account" : "Fan account"}
       </div>
       {session ? (
         <>
           <h2 className="break-all">Welcome, {session.user.name}</h2>
           <p role="status">Signed in for this page session.</p>
           <Alerts token={session.token} />
+          {session.user.role === "admin" && <MatchAdmin token={session.token} />}
           <button
             className="primary"
             onClick={() => {

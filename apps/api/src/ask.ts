@@ -80,13 +80,21 @@ export function answers(
       "The chase requires " + need + " at " + rate + " runs per over.",
     ];
   }
-  if (
-    /^(top scorer|leading scorer|scored the most runs|has the most runs)$/.test(
-      q,
-    )
-  ) {
+  const scorer = /^(?:top scorer|highest scorer|leading scorer|(?:who )?(?:scored|has scored|has) the most runs)(?: (?:in |for |of )?(?:this |the |current )?(match|innings))?(?: so far)?$/.exec(q);
+  if (scorer?.[1] === "match") {
+    if (side === 1 && !first) return [];
+    const cards = side === 1 && first ? [first, s] : [s];
+    const batters = cards.flatMap((card, i) =>
+      card.batters.map((b, j) => ({ name: players[i][j], runs: b.runs })),
+    );
+    const best = Math.max(...batters.map(b => b.runs));
+    if (!best) return ["No batter has scored yet in this match."];
+    const names = batters.filter(b => b.runs === best).map(b => b.name);
+    return ["Top score this match: " + best + " by " + names.join(" and ") + "."];
+  }
+  if (scorer) {
     const best = Math.max(...s.batters.map((b) => b.runs));
-    if (!best) return [];
+    if (!best) return ["No batter has scored yet in this innings."];
     const names = players[side]
       .filter((_, i) => s.batters[i].runs === best)
       .join(" and ");

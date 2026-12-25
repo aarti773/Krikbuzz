@@ -166,7 +166,7 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Verified locally | Prediction submission, saved picks and over locking |
 | Verified locally | Automatic prediction scoring, personal results and live match rankings |
 | Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
-| Verified locally | Groq calls are validated and cached by outcome. With commentary enabled, prepared lines cover all 14 scored outcomes while the cache is cold or the provider is unavailable. |
+| Verified locally | With commentary enabled, all 14 outcomes have reviewed, pre-generated Groq commentary. Validated runtime calls are cached by outcome. |
 | Verified locally | Ask the Match with live Groq answer selection, scorecard fallback and unsupported-question refusals |
 | Verified locally | Live Groq selection of three scorecard-backed highlights for a simulated innings, with persistence verified after reconnecting to MongoDB |
 | Verified in production | Public match centre, cross-origin API access, live WebSocket updates and ordered replay |

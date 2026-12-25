@@ -143,7 +143,7 @@ The transaction increments predictionRevision on the same match document the sim
 
 ## Scoring and live rankings
 
-The closing delivery, match update and prediction results share one MongoDB transaction. A compound index on matchId, cycle, innings and over supports summing delivery totals including extras. Only pending picks can transition to scored. An innings ending mid-over settles the partial over and voids picks for unstarted overs. Startup checks pending picks in the current cycle for previously completed overs.
+The closing delivery, match update and prediction results share one MongoDB transaction. The match tracks currentOverRuns including extras and resets it when the over or innings ends. A bulk write settles pending picks across all three buckets. Recovery and older snapshots without a running total use indexed delivery history. An innings ending mid-over settles the partial over and voids picks for unstarted overs. Startup checks pending picks in the current cycle for previously completed overs.
 
 The public leaderboard sums scored picks per user across both innings. It awards 10 points for the correct range, 3 for an adjacent range and 0 otherwise. Equal totals share a rank with stable ordering by user ID. Repeated settlement cannot increment a separate counter. Each new cycle starts with empty standings.
 
@@ -171,7 +171,7 @@ At 2.5 seconds per ball, a request per delivery would consume 34,560 requests a 
 
 After a commit, an optional worker sends only the outcome label to GPT-OSS 20B. It allows one request at a time, a six-second timeout, one retry after seven seconds and up to 30 attempts per process lifetime. A restart resets both the cache and the counter. This is not an account-wide quota guarantee.
 
-History and live balls expose `commentary.text` and `commentary.source`. With commentary enabled, the worker accepts only the exact outcome with limited surrounding language (`ai-cache`). Until a phrase is available, the sequence selects a prepared line for the scored outcome (`prepared`). No-balls with bat runs always use prepared wording to preserve both facts. Disabled commentary uses basic labels (`automatic`). The browser adds free hits, no-ball totals and chase context. A cache change can alter wording on replay. The service does not generate a fresh model response for each delivery.
+History and live balls expose `commentary.text` and `commentary.source`. With commentary enabled, validated runtime wording is cached by outcome (`ai-cache`). On a cache miss, the sequence selects a reviewed Groq GPT-OSS 120B line generated in advance for the scored outcome (`ai-bundle`). The bundle covers all 14 outcomes, including six no-ball variants. Disabled commentary uses basic labels (`automatic`). The browser adds free hits, no-ball totals and chase context. A cache change can alter wording on replay. The service does not generate a fresh model response for each delivery.
 
 ## Fan chat
 

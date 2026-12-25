@@ -51,6 +51,19 @@ const post = (body = pick, token = fan) =>
 const tick = (i: number, kind = "bat") =>
   advance(new Date(2500 * i), kind === "bat" ? { kind, runs: 0 } : { kind });
 
+test("an upgrade after a wide preserves extras and starts the next over at zero", async () => {
+  await post({ ...pick, over: 1 }).expect(201);
+  await tick(1, "wide");
+  expect((await Match.findById("demo")).currentOverRuns).toBe(1);
+  await Match.updateOne({ _id: "demo" }, { $unset: { currentOverRuns: 1 } });
+  await advance(new Date(5000), { kind: "noBall", runs: 4 });
+  for (let i = 3; i <= 8; i++) await tick(i);
+  expect(await Prediction.findOne().lean()).toMatchObject({ actualRuns: 6, points: 10 });
+  expect((await Match.findById("demo")).currentOverRuns).toBe(0);
+  await advance(new Date(22500), { kind: "bat", runs: 2 });
+  expect((await Match.findById("demo")).currentOverRuns).toBe(2);
+});
+
 test("authentication, schema, match and window checks", async () => {
   await client.get("/api/matches/unknown/leaderboard").expect(404);
   await client.get(url).expect(401);

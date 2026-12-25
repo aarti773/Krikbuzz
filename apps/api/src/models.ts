@@ -26,6 +26,7 @@ export const Match = model(
       innings: { type: Number, default: 1 },
       lastSeq: { type: Number, default: 0 },
       predictionRevision: { type: Number, default: 0 },
+      currentOverRuns: Number,
       nextAt: { type: Date, default: () => new Date(0) },
       scorecard: Schema.Types.Mixed,
       firstInnings: Schema.Types.Mixed,

@@ -70,6 +70,10 @@ export async function advance(now = new Date(), outcome = draw()) {
         }
       }
       const { state, delivery } = score(before, outcome);
+      // An older snapshot can be mid-over, including extras before its first legal ball.
+      const previous = finished(current.scorecard) || current.lastSeq === 0
+        ? 0 : current.currentOverRuns;
+      const overRuns = previous == null ? undefined : previous + delivery.totalRuns;
       const { totalRuns, wickets, legalBalls, target } = state;
       const seq = current.lastSeq + 1;
       const nextAt = new Date(now.getTime() + interval);
@@ -81,6 +85,7 @@ export async function advance(now = new Date(), outcome = draw()) {
             innings,
             firstInnings,
             scorecard: state,
+            currentOverRuns: delivery.overComplete || delivery.inningsComplete ? 0 : overRuns,
             lastSeq: seq,
             totalRuns,
             wickets,
@@ -109,6 +114,7 @@ export async function advance(now = new Date(), outcome = draw()) {
           { matchId: "demo", cycle, innings, over: delivery.over },
           delivery.inningsComplete,
           session,
+          overRuns,
         );
       }
       return { nextAt, delivery, seq, innings, totalRuns, wickets, legalBalls, cycle, target };

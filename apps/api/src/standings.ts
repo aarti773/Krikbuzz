@@ -17,26 +17,31 @@ export async function settle(
   key: Over,
   ended: boolean,
   session: ClientSession,
+  runningTotal?: number,
 ) {
-  const balls = await Ball.find(key)
-    .select("totalRuns")
-    .session(session)
-    .lean();
-  const actualRuns = balls.reduce((sum, b) => sum + (b.totalRuns ?? 0), 0);
+  // Recovery and the first partial over after an upgrade use persisted deliveries.
+  const actualRuns =
+    runningTotal ??
+    (await Ball.find(key).select("totalRuns").session(session).lean()).reduce(
+      (sum, b) => sum + (b.totalRuns ?? 0),
+      0,
+    );
   const filter = { ...key, status: "pending" as const };
-  for (const bucket of buckets) {
-    await Prediction.updateMany(
-      { ...filter, bucket },
-      {
-        $set: {
-          status: "scored",
-          actualRuns,
-          ...pointsFor(bucket, actualRuns),
+  await Prediction.bulkWrite(
+    buckets.map((bucket) => ({
+      updateMany: {
+        filter: { ...filter, bucket },
+        update: {
+          $set: {
+            status: "scored",
+            actualRuns,
+            ...pointsFor(bucket, actualRuns),
+          },
         },
       },
-      { session },
-    );
-  }
+    })),
+    { session },
+  );
   if (ended)
     await Prediction.updateMany(
       { ...filter, over: { $gt: key.over } },

@@ -1,18 +1,91 @@
 import { coolingDown, requestMatchText } from "./matchText.js";
 type Facts = {
+  seq?: number;
   wide?: boolean | null;
   noBall?: boolean | null;
   wicket?: boolean | null;
   batterRuns?: number | null;
 };
 
+// Pre-generated calls use only the scored outcome, including bat runs on a no-ball.
+const prepared: Record<string, readonly string[]> = {
+  "Dot ball": [
+    "Dot ball. The score holds.",
+    "No run this time.",
+    "Nothing added off that delivery.",
+  ],
+  Single: [
+    "One run off the bat.",
+    "A single keeps the score moving.",
+    "One more for the batting side.",
+  ],
+  "Two runs": [
+    "Two more on the board.",
+    "A pair of runs off the bat.",
+    "Two runs from that delivery.",
+  ],
+  "Three runs": [
+    "Three off the bat.",
+    "Three more for the batting side.",
+    "That adds three to the total.",
+  ],
+  Four: [
+    "Four off the bat!",
+    "A boundary for four.",
+    "Four more on the board.",
+  ],
+  Six: [
+    "Six off the bat!",
+    "Over the rope for six.",
+    "Six more for the batting side.",
+  ],
+  Bowled: [
+    "Bowled! A wicket falls.",
+    "Through to the stumps. Bowled!",
+    "The bowler strikes. Bowled!",
+  ],
+  Wide: [
+    "Wide. One extra.",
+    "A wide adds one to the total.",
+    "Wide called. The ball won't count.",
+  ],
+  "No-ball": ["No-ball. One extra.", "Just the penalty off that no-ball."],
+  "No-ball plus Single": [
+    "No-ball and a single off the bat.",
+    "Two in all, including the no-ball.",
+  ],
+  "No-ball plus Two runs": [
+    "No-ball and two off the bat.",
+    "Three in all, including the no-ball.",
+  ],
+  "No-ball plus Three runs": [
+    "No-ball and three off the bat.",
+    "Four in all, including the no-ball.",
+  ],
+  "No-ball plus Four": [
+    "No-ball and four off the bat!",
+    "Five in all, including the no-ball.",
+  ],
+  "No-ball plus Six": [
+    "No-ball and six off the bat!",
+    "Seven in all, including the no-ball.",
+  ],
+};
+
 function outcome(b: Facts) {
   if (b.wicket) return "Bowled";
   if (b.wide) return "Wide";
-  if (b.noBall) return "No-ball";
-  return ["Dot ball", "Single", "Two runs", "Three runs", "Four", "", "Six"][
-    b.batterRuns ?? -1
-  ];
+  const runs = [
+    "Dot ball",
+    "Single",
+    "Two runs",
+    "Three runs",
+    "Four",
+    "",
+    "Six",
+  ][b.batterRuns ?? -1];
+  if (!b.noBall) return runs;
+  return b.batterRuns ? "No-ball plus " + runs : "No-ball";
 }
 
 function validCall(fact: string, line: string) {
@@ -77,6 +150,7 @@ export class Calls {
       !this.write ||
       coolingDown() ||
       !fact ||
+      fact.startsWith("No-ball plus ") ||
       this.busy ||
       this.phrases.has(fact) ||
       Date.now() < this.nextAt ||
@@ -107,10 +181,15 @@ export class Calls {
   describe(b: Facts) {
     const fact = outcome(b);
     const phrase = this.phrases.get(fact);
-    const text = phrase ?? fact;
+    const options = this.write && prepared[fact];
+    if (options && !phrase)
+      return {
+        source: "prepared" as const,
+        text: options[(b.seq ?? 0) % options.length],
+      };
     return {
       source: phrase ? ("ai-cache" as const) : ("automatic" as const),
-      text,
+      text: phrase ?? fact,
     };
   }
 }

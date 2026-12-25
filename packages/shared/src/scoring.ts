@@ -1,6 +1,6 @@
 export type Runs = 0 | 1 | 2 | 3 | 4 | 6;
 export type BallEvent = ReturnType<typeof score>["delivery"] & {
-  commentary?: {source:"ai-cache"|"automatic";text:string};
+  commentary?: {source:"ai-cache"|"prepared"|"automatic";text:string};
   seq: number;
   cycle: number;
   innings: number;

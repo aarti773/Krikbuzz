@@ -18,7 +18,9 @@ test("local calls cover all outcomes including extras and wickets", () => {
     "Six",
   ]);
   expect(calls.describe({ wide: true }).text).toBe("Wide");
-  expect(calls.describe({ noBall: true, batterRuns: 4 }).text).toBe("No-ball");
+  expect(calls.describe({ noBall: true, batterRuns: 4 }).text).toBe(
+    "No-ball plus Four",
+  );
   expect(calls.describe({ wicket: true }).text).toBe("Bowled");
 });
 test("only one generation runs, and only matching events reuse the result", async () => {
@@ -26,14 +28,14 @@ test("only one generation runs, and only matching events reuse the result", asyn
   const calls = new Calls(write);
   const ball = { batterRuns: 4 };
   const job = calls.learn(ball);
-  expect(calls.describe(ball).source).toBe("automatic");
+  expect(calls.describe(ball).source).toBe("prepared");
   await calls.learn(ball);
   await job;
   expect(calls.describe(ball)).toEqual({
     source: "ai-cache",
     text: "That's a four!",
   });
-  expect(calls.describe({ batterRuns: 6 }).source).toBe("automatic");
+  expect(calls.describe({ batterRuns: 6 }).source).toBe("prepared");
   expect(write).toHaveBeenCalledTimes(1);
 });
 test("a failed request and invented retry leave the local call intact", async () => {
@@ -47,7 +49,29 @@ test("a failed request and invented retry leave the local call intact", async ()
   await vi.advanceTimersByTimeAsync(8000);
   await job;
   expect(write).toHaveBeenCalledTimes(2);
-  expect(calls.describe({ batterRuns: 6 }).source).toBe("automatic");
+  expect(calls.describe({ batterRuns: 6 }).source).toBe("prepared");
+});
+test("all 14 outcomes have distinct, replayable calls before any model request", () => {
+  const write = vi.fn(async () => "Wide");
+  const calls = new Calls(write);
+  const outcomes = [
+    { wide: true },
+    { wicket: true },
+    ...[0, 1, 2, 3, 4, 6].flatMap((batterRuns) => [
+      { batterRuns },
+      { noBall: true, batterRuns },
+    ]),
+  ];
+  const lines = outcomes.map((ball) => {
+    const first = calls.describe({ ...ball, seq: 1 });
+    expect(first.source).toBe("prepared");
+    expect(first.text).toMatch(/^[^\r\n]{3,64}$/);
+    expect(calls.describe({ ...ball, seq: 1 })).toEqual(first);
+    expect(calls.describe({ ...ball, seq: 2 }).text).not.toBe(first.text);
+    return first.text;
+  });
+  expect(new Set(lines).size).toBe(14);
+  expect(write).not.toHaveBeenCalled();
 });
 test("the provider receives only the outcome and incomplete calls are rejected", async () => {
   const request = vi.fn(async () =>

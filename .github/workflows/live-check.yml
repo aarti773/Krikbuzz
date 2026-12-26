@@ -29,6 +29,9 @@ jobs:
           node-version: 26
       - run: npm ci
       - run: npm run build
+      - name: Prepare MongoDB before parallel test workers start
+        run: |
+          node --input-type=module -e "import { database } from './apps/api/local.mjs'; const db = await database(); await db.stop();"
       - run: npm test
         env:
           TEST_REDIS_URL: redis://127.0.0.1:6379

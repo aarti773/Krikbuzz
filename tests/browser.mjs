@@ -301,18 +301,25 @@ try {
         await page.getByText("Delete my account", { exact: true }).click();
         const current = page.getByLabel("Current password");
         const remove = page.getByRole("button", {
-          name: "Permanently delete account",
+          name: "Review deletion",
         });
         await current.fill("wrong-password");
-        page.once("dialog", (dialog) => dialog.accept());
+        const modal = page.getByRole("dialog", { name: "Delete account?" });
+        const confirm = modal.getByRole("button", { name: "Delete account" });
+        const keep = modal.getByRole("button", { name: "Keep account" });
         await remove.click();
+        await confirm.click();
         await page.getByText("Incorrect password.", { exact: true }).waitFor();
         await current.fill(password);
-        page.once("dialog", (dialog) => dialog.dismiss());
         await remove.click();
+        assert.ok(await keep.evaluate((el) => el === document.activeElement));
+        await page.keyboard.press("Escape");
+        await modal.waitFor({ state: "hidden" });
+        await remove.click();
+        await keep.click();
         await page.getByText("Sign out").waitFor();
-        page.once("dialog", (dialog) => dialog.accept());
         await remove.click();
+        await confirm.click();
         await page.getByLabel("Email address").waitFor();
       }
     }

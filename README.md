@@ -37,7 +37,9 @@ Krikbuzz is a mobile-first match centre for a continuous simulated T20 contest b
 
 ### Test logins
 
-Hosted test accounts use `fan@example.test` and `admin@example.test`. Their passwords are private. For immediate access to both roles, use the isolated demo below. Its passwords work only in the local demo.
+On the [live site](https://krikbuzz-arena.netlify.app/#account), use `fan@example.com` for fan features or `admin@example.com` for simulation controls. Passwords are shared privately.
+
+The credentials below work only in the local demo started with `npm run demo`.
 
 | Role | Local email | Local password |
 | --- | --- | --- |

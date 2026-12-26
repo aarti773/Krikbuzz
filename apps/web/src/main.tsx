@@ -6,7 +6,7 @@ import { Results } from "./Results";
 import { Scoreboard } from "./Scoreboard";
 import { subscribe, type Board } from "./feed";
 import { Eye, EyeOff, Moon, Sun } from "lucide-react";
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent } from "react";
 import { ArrowRight, RefreshCw, UserRound } from "lucide-react";
 import type { Session } from "@krikbuzz/shared";
 import "./style.css";
@@ -88,16 +88,12 @@ function DeleteAccount({ session }: { session: Session }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  async function remove(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (
-      busy ||
-      !window.confirm(
-        "Permanently delete your Krikbuzz account? This cannot be undone.",
-      )
-    )
-      return;
-    const password = new FormData(event.currentTarget).get("password");
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  async function remove() {
+    if (busy || !form.current || !confirmation.current?.open) return;
+    const password = new FormData(form.current).get("password");
+    confirmation.current.close();
     setBusy(true);
     setError("");
     try {
@@ -146,12 +142,16 @@ function DeleteAccount({ session }: { session: Session }) {
           Delete my account
         </button>
       ) : (
-        <form onSubmit={remove}>
+        <form
+          ref={form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy) confirmation.current?.showModal();
+          }}
+        >
           <h3 className="font-semibold">Delete my account</h3>
           <p className="break-words text-sm">
-            This permanently removes {session.user.email}, your messages,
-            predictions, rankings and wicket alerts. All sessions will lose
-            access.
+            Enter your password to review the deletion of {session.user.email}.
           </p>
           <label>
             Current password
@@ -165,7 +165,7 @@ function DeleteAccount({ session }: { session: Session }) {
           </label>
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy}>
-            {busy ? "Deleting…" : "Permanently delete account"}
+            {busy ? "Deleting…" : "Review deletion"}
           </button>
           <button
             type="button"
@@ -180,6 +180,42 @@ function DeleteAccount({ session }: { session: Session }) {
           </button>
         </form>
       )}
+      <dialog
+        ref={confirmation}
+        aria-labelledby="delete-title"
+        aria-describedby="delete-details"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[var(--line)] bg-[var(--surface)] p-6 text-inherit shadow-xl backdrop:bg-black/55"
+      >
+        <h2 id="delete-title" className="font-serif text-2xl font-bold">
+          Delete account?
+        </h2>
+        <div id="delete-details" className="mt-3 text-sm leading-relaxed">
+          <p className="break-words font-semibold">{session.user.email}</p>
+          <p className="mt-2">
+            Your messages, predictions, rankings and wicket alerts will be
+            permanently deleted. You’ll be signed out on every device.
+          </p>
+          <p className="mt-2 font-semibold text-[var(--ink-accent)]">
+            This action cannot be undone.
+          </p>
+        </div>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            className="min-h-11 rounded-lg border border-[var(--line)] font-semibold"
+            onClick={() => confirmation.current?.close()}
+          >
+            Keep account
+          </button>
+          <button
+            type="button"
+            className="min-h-11 rounded-lg bg-[var(--accent)] font-semibold text-white"
+            onClick={remove}
+          >
+            Delete account
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

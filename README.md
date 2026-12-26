@@ -1,7 +1,5 @@
 # Krikbuzz
 
-[**Open the live match**](https://krikbuzz-arena.netlify.app/) · [Scorecard](https://krikbuzz-arena.netlify.app/#scorecard) · [Fan account](https://krikbuzz-arena.netlify.app/#account)
-
 **Individual developer** Aarti ([@aarti773](https://github.com/aarti773))
 
 ## Overview
@@ -10,11 +8,16 @@ Krikbuzz is a mobile-first match centre for a continuous simulated T20 contest b
 
 ## Features
 
-- **Live scores** — Track runs, wickets, legal deliveries, run rates and player figures. Reconnecting fans receive missed deliveries in order.
-- **Predictions** — Pick 0–5, 6–10 or 11+ runs before an over starts. Exact picks earn 10 points and adjacent picks earn 3. Review personal results and live rankings.
-- **Fan chat** — Join the match conversation with real-time delivery, moderation and posting limits.
-- **Match insights** — Read outcome-based commentary and three innings highlights. Ask by text or voice. “Top scorer” covers the current innings. “Who is the top scorer for this match?” compares both sides.
-- **Matchday tools** — Switch themes, view the last saved scorecard offline and opt into 30 minutes of wicket alerts on supported browsers.
+- **Live T20 match** ? The simulator loops through matches, storing each delivery with a sequence number. Track runs, wickets, legal overs, extras, run rate, chase targets and player figures.
+- **Ball-by-ball feed** ? WebSockets deliver new balls and replay missed deliveries in order after a disconnect.
+- **Fan and admin accounts** ? Sign up, sign in or delete your own account. The server restricts the simulation control to admins.
+- **Predictions and leaderboard** ? Pick 0?5, 6?10 or 11+ runs once per over before it starts. Earn 10 points for an exact pick or 3 for an adjacent bucket. Review your results and live rank.
+- **Fan chat** ? Follow the match conversation in real time. AI moderation screens messages for abuse. Each fan can send up to five messages per ten seconds.
+- **Commentary and innings highlights** ? Each ball gets a line of commentary from a library of AI-generated descriptions without delaying play. At innings end, AI selects three highlights, with a scorecard fallback.
+- **Ask the Match** ? Type or dictate a question. Answers use recorded match data and decline unsupported questions.
+- **Offline scorecard** ? Install Krikbuzz as a web app and reopen the last saved score and player tables offline. Live updates resume after reconnection.
+- **Wicket alerts** ? Opt into 30 minutes of push notifications on supported browsers.
+- **Mobile and desktop** ? Switch between dedicated match views, use keyboard navigation and choose a light or dark theme.
 
 ## Tech Stack
 
@@ -22,7 +25,7 @@ Krikbuzz is a mobile-first match centre for a continuous simulated T20 contest b
 | --- | --- |
 | Web | React, Vite, Tailwind CSS |
 | API | Node.js, Express, ws, Zod, bcrypt, JWT |
-| Data | MongoDB, Mongoose |
+| Data | MongoDB, Mongoose, optional Redis pub/sub |
 | Shared code | TypeScript, npm workspaces |
 | Verification | ESLint, Vitest, Supertest, Playwright |
 
@@ -31,15 +34,21 @@ Krikbuzz is a mobile-first match centre for a continuous simulated T20 contest b
 ### Try the live app
 
 1. [Watch the match](https://krikbuzz-arena.netlify.app/#live) without signing in. Open **Scorecard** for batting and bowling figures.
-2. [Create a fan account](https://krikbuzz-arena.netlify.app/#account) or sign in with a privately supplied test login. No local installation is required.
+2. [Create a fan account](https://krikbuzz-arena.netlify.app/#account) or use the shared fan login below. No local installation is required.
 3. Open **Predictions**, **Fan chat** or **Ask the Match**. Try asking “Who is the top scorer for this match?”
 4. With an admin login, open **Account → Match simulation → Run due delivery**. The action respects the simulator schedule. Public registration always creates a fan.
 
 ### Test logins
 
-On the [live site](https://krikbuzz-arena.netlify.app/#account), use `fan@example.com` for fan features or `admin@example.com` for simulation controls. Passwords are shared privately.
+| Live role | Email | Demo password |
+| --- | --- | --- |
+| Fan | `fan@example.com` | `Krikbuzz1@2026` |
 
-The credentials below work only in the local demo started with `npm run demo`.
+This account is shared. Use a personal test account for independent predictions or account deletion.
+
+[Register a fan account](https://krikbuzz-arena.netlify.app/#account) to try predictions, chat and wicket alerts on the hosted match. Match simulation runs automatically. Manual simulation is restricted to admins.
+
+For an isolated check of both roles, run `npm run demo` and use the local sign-ins below.
 
 | Role | Local email | Local password |
 | --- | --- | --- |

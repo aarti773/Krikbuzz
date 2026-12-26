@@ -77,7 +77,7 @@ The web build fingerprints the static shell and writes a service worker with an 
 
 ## Production runtime
 
-The GitHub Actions live check is configured for minutes 17 and 47 of each hour in December and January. Scheduled probes stop at 00:00 UTC on 1 February 2027. Each checks the frontend shell and script, API health, CORS, ordered replay and two more deliveries with commentary. Review failures in Actions. Scheduled checks can be delayed and cannot guarantee uptime. No account credentials are required.
+The GitHub Actions live check is configured for minutes 17 and 47 of each hour in December and January. Scheduled probes stop at 00:00 UTC on 1 February 2027. The manual check outside GitHub Actions also fetches the frontend shell and script. Automated checks cover API health, CORS, ordered replay and two more deliveries with commentary. Review failures in Actions. Scheduled checks can be delayed and cannot guarantee uptime. No account credentials are required.
 
 On 25 December 2026, with the developer’s match tabs closed, the probe made no requests for 1,200 seconds. Revision `07eed2e` advanced from sequence 9558 to 10032. All 474 intervals between consecutive stored timestamps were at most 2.768 seconds (median 2.500 seconds). CORS checks passed. On return, the socket replayed two balls in order and received two more. Deplexo reported 64.3 MiB of 128 MiB in use before the test and 62.7 MiB (49.0%) afterward. These readings do not capture peak usage or establish long-term stability. The probe cannot exclude other visitors.
 

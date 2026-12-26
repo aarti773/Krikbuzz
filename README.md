@@ -1,29 +1,20 @@
 # Krikbuzz
 
-**Individual developer:** Aarti ([@aarti773](https://github.com/aarti773))
+[**Open the live match**](https://krikbuzz-arena.netlify.app/) · [Scorecard](https://krikbuzz-arena.netlify.app/#scorecard) · [Fan account](https://krikbuzz-arena.netlify.app/#account)
+
+**Individual developer** Aarti ([@aarti773](https://github.com/aarti773))
 
 ## Overview
 
-Krikbuzz is a mobile-first cricket match centre for simulated T20 cricket. Follow Mumbai Waves and Delhi Kites from the opening delivery through the chase, with live scores, player statistics and a ball-by-ball timeline.
+Krikbuzz is a mobile-first match centre for a continuous simulated T20 contest between Mumbai Waves and Delhi Kites. Follow the chase ball by ball, predict the next over and ask questions grounded in the scorecard.
 
 ## Features
 
-Use the match navigation to switch between [Ball by ball](https://krikbuzz-arena.netlify.app/#live), Scorecard, Predictions, Leaderboard, Fan chat and Ask the Match. Each view has a shareable link. Switching views keeps the live feed and your sign-in session active.
-
-- Follow the score, run rate, current over and chase requirements without signing in.
-- Switch between light and dark mode from the header. The browser remembers your preference when local storage is available.
-- Open Krikbuzz online once, then use the browser’s install option where supported. Offline, the last saved scorecard shows its update time and a warning until the feed reconnects.
-- Switch between the latest 30 deliveries of the current innings and batting and bowling figures.
-- Open **Scorecard** to review three highlights from a completed innings.
-- Sign in to **Ask the Match** about the score, boundaries, extras or chase. **Top scorer** checks the current innings. Ask “Who is the top scorer for this match?” to compare both innings, including ties.
-- In supported browsers, select **Voice input** and speak in English. Review or edit the transcript before pressing **Ask**. Typing remains available without microphone access.
-- When push is configured, signed-in fans can enable wicket alerts for 30 minutes under **Fan account**. Alerts stay active on that browser after sign-out. Turn them off before leaving a shared device.
-- Resume after a disconnect with automatic replay. The last known score stays visible while reconnecting.
-- Read recent fan messages in the match centre. Signed-in fans can post when moderation is configured and available.
-- Register and sign in with a keyboard-accessible password visibility toggle. Passwords are hidden by default.
-- Pick a runs range for the next over. Each fan gets one pick, which closes on the first delivery, including a wide or no-ball.
-- Review your picks and actual over totals in **My Predictions**. The live leaderboard awards 10 points for an exact range, 3 for a neighbouring range and 0 otherwise.
-- Access protected routes with a 12-hour bearer token. The server checks roles and stores passwords as bcrypt hashes.
+- **Live scores** — Track runs, wickets, legal deliveries, run rates and player figures. Reconnecting fans receive missed deliveries in order.
+- **Predictions** — Pick 0–5, 6–10 or 11+ runs before an over starts. Exact picks earn 10 points and adjacent picks earn 3. Review personal results and live rankings.
+- **Fan chat** — Join the match conversation with real-time delivery, moderation and posting limits.
+- **Match insights** — Read outcome-based commentary and three innings highlights. Ask by text or voice. “Top scorer” covers the current innings. “Who is the top scorer for this match?” compares both sides.
+- **Matchday tools** — Switch themes, view the last saved scorecard offline and opt into 30 minutes of wicket alerts on supported browsers.
 
 ## Tech Stack
 
@@ -37,35 +28,34 @@ Use the match navigation to switch between [Ball by ball](https://krikbuzz-arena
 
 ## Getting Started
 
-With Node.js 26.x and npm installed, run these commands from the repository root in Windows PowerShell.
+### Try the live app
 
-```powershell
-npm.cmd ci
-npm.cmd run local
-```
-
-Open [Krikbuzz](http://localhost:5173). The [API health check](http://localhost:4000/api/health) should return `{"status":"ok"}`. Stop both services with Ctrl+C.
-
-Local mode requires no credentials. The first run may download MongoDB. See [Database setup](ARCHITECTURE.md#database-setup) for Atlas, local storage and troubleshooting.
+1. [Watch the match](https://krikbuzz-arena.netlify.app/#live) without signing in. Open **Scorecard** for batting and bowling figures.
+2. [Create a fan account](https://krikbuzz-arena.netlify.app/#account) or sign in with a privately supplied test login. No local installation is required.
+3. Open **Predictions**, **Fan chat** or **Ask the Match**. Try asking “Who is the top scorer for this match?”
+4. With an admin login, open **Account → Match simulation → Run due delivery**. The action respects the simulator schedule. Public registration always creates a fan.
 
 ### Test logins
 
-After `npm.cmd ci`, run `npm.cmd run demo` from the repository root and open [localhost:5173](http://localhost:5173). Stop any existing local server first. The demo starts with a fresh temporary database and disables external AI and push services.
+Hosted test accounts use `fan@example.test` and `admin@example.test`. Their passwords are private. For immediate access to both roles, use the isolated demo below. Its passwords work only in the local demo.
 
-| Local role | Email | Demo password |
+| Role | Local email | Local password |
 | --- | --- | --- |
 | Fan | `fan@example.test` | `local-demo-fan` |
 | Admin | `admin@example.test` | `local-demo-admin` |
 
-Sign in as admin and open **Account → Match simulation → Run due delivery** to check the next scheduled delivery. The server advances play only when a ball is due. Fans cannot see the control or call `POST /api/matches/demo/simulate`. To verify both roles, open a second terminal in the repository root and run
+### Local setup
+
+From the repository root with Node.js 26.x and npm, run
 
 ```powershell
-node tests/demo-roles.mjs
+npm.cmd ci
+npm.cmd run demo
 ```
 
-The check expects `401` when signed out, `403` as a fan and `200` as an admin. A successful request returns the next scheduled time and respects the existing delivery interval.
+Open [localhost:5173](http://localhost:5173). The demo uses temporary MongoDB storage with external AI and push disabled. In a second terminal, run `node tests/demo-roles.mjs` to verify simulation access for guests (401), fans (403) and admins (200).
 
-For the [hosted app](https://krikbuzz-arena.netlify.app/#account), create a separate fan account. Production admin access is private.
+Stop with Ctrl+C. Use `npm.cmd run local` for persistent local development. The first run may download MongoDB. See [database setup](ARCHITECTURE.md#database-setup).
 
 ## Environment Variables
 
@@ -103,6 +93,7 @@ Send JSON request bodies. Authenticated requests use `Authorization: Bearer <tok
 | GET | `/api/auth/me` | Bearer token | 200 · `{user}` |
 | GET | `/api/matches` | None | 200 · `{matches}` with scores, player statistics and `lastSeq` |
 | GET | `/api/matches/:id/balls` | Optional `?since=seq` | 200 · `{balls}` in ascending sequence order |
+| DELETE | `/api/auth/me` | Bearer token and current `password` | 204 · Removes the signed-in account and its predictions, messages and alerts |
 | POST | `/api/matches/:id/simulate` | Admin bearer token | 200 · `{matchId, nextAt}` |
 | POST | `/api/matches/:id/predictions` | Bearer token, `innings`, `over`, `bucket`, optional `cycle` | 201 · `{prediction}` |
 | GET | `/api/matches/:id/predictions` | Bearer token | 200 · `{cycle, predictions}` for the signed-in fan |
@@ -151,30 +142,15 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 
 ## Feature Status
 
-| Status | Scope |
+| Availability | Scope |
 | --- | --- |
-| Verified in production | Chrome reported no installability errors. The saved score and player tables survived an offline reload, and live updates reconnected. |
-| Hosted voice test | Chrome transcribed synthetic speech into the editable question field with a test session. Physical microphone verification remains open. Typed questions reached the live API. |
-| Verified in production | A live wicket notification reached Microsoft Edge after opt-in. |
-| Verified in production | Dark mode persisted after a Chrome reload and the live feed reconnected. |
-| Working locally | Match view, API health and role checks |
-| Verified locally with Atlas | Fan registration, account persistence, sign-out and sign-in |
-| Unit tested | T20 innings scoring, extras, strike rotation, bowled dismissals, player statistics and chase completion |
-| Verified locally | Continuous simulator, persisted deliveries and backend restart recovery |
-| Verified locally | Match snapshots, ordered delivery history and admin-only simulation |
-| Verified locally | WebSocket delivery, ordered replay, browser reconnection, live scoreboard, player figures and timeline |
-| Verified locally | Prediction submission, saved picks and over locking |
-| Verified locally | Automatic prediction scoring, personal results and live match rankings |
-| Verified locally | Fan chat persistence, broadcasts and rolling rate limits. Live Groq checks accepted a friendly message and blocked a targeted insult. |
-| Commentary | Local tests cover all 14 outcomes. A production sample of 120 stored deliveries and four live events used pre-generated Groq commentary. |
-| Verified locally | Ask the Match with live Groq answer selection, scorecard fallback and unsupported-question refusals |
-| Verified locally | Live Groq selection of three scorecard-backed highlights for a simulated innings, with persistence verified after reconnecting to MongoDB |
-| Verified in production | Public match centre, cross-origin API access, live WebSocket updates and ordered replay |
-| Manually verified in production | Sign-in, predictions, fan chat and Ask the Match |
-| Production load test | 50 clients received 950 expected delivery events with no gaps, duplicates or ordering errors. Five clients reconnected and caught up. |
-| Production latency | In the latest [50-client test](ARCHITECTURE.md#production-delivery-timing), all 600 timed receipts arrived within 885 ms of the simulator timestamp and 363 ms of database confirmation. |
-| Verified in production | [20-minute idle check](ARCHITECTURE.md#production-runtime) recorded 474 new deliveries, a maximum gap of 2.768 seconds and ordered replay on return. Long-term uptime and memory stability remain unverified. |
-| Verified locally | Both demo accounts can sign in. The simulation endpoint returns 403 for the fan and 200 for the admin. |
+| Live | Continuous demo, scorecard, ordered replay, predictions, leaderboard, moderated chat, match questions and admin simulation |
+| Browser-dependent | Offline scorecard, speech recognition and wicket alerts |
+| AI coverage | Reviewed, pre-generated Groq commentary covers all 14 outcomes. Runtime calls are cached. Answers and highlights fall back to scorecard data. |
+| Tested locally | Password-confirmed self-service deletion under **Account** |
+| Planned | Redis fan-out across multiple API instances |
+
+See [production measurements](ARCHITECTURE.md#production-delivery-timing) and [runtime limits](ARCHITECTURE.md#production-runtime) for the 50-client and unattended simulator checks.
 
 ## AI Usage Log
 

@@ -295,7 +295,26 @@ try {
         ),
       );
       await page.getByRole("link", { name: "Fan account" }).click();
-      await page.getByText("Sign out").click();
+      if (action === "Create account") {
+        await page.getByText("Sign out").click();
+      } else {
+        await page.getByText("Delete my account", { exact: true }).click();
+        const current = page.getByLabel("Current password");
+        const remove = page.getByRole("button", {
+          name: "Permanently delete account",
+        });
+        await current.fill("wrong-password");
+        page.once("dialog", (dialog) => dialog.accept());
+        await remove.click();
+        await page.getByText("Incorrect password.", { exact: true }).waitFor();
+        await current.fill(password);
+        page.once("dialog", (dialog) => dialog.dismiss());
+        await remove.click();
+        await page.getByText("Sign out").waitFor();
+        page.once("dialog", (dialog) => dialog.accept());
+        await remove.click();
+        await page.getByLabel("Email address").waitFor();
+      }
     }
     console.log(width, "passed");
     await page.close();

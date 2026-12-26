@@ -50,9 +50,15 @@ function MatchAdmin({ token }: { token: string }) {
       });
       if (!response.ok) throw Error();
       const { nextAt } = await response.json();
-      setStatus("Request accepted. Next scheduled delivery at " + new Date(nextAt).toLocaleTimeString() + ".");
+      setStatus(
+        "Request accepted. Next scheduled delivery at " +
+          new Date(nextAt).toLocaleTimeString() +
+          ".",
+      );
     } catch {
-      setStatus("Could not run the simulator. Check your connection and admin session.");
+      setStatus(
+        "Could not run the simulator. Check your connection and admin session.",
+      );
     } finally {
       setBusy(false);
     }
@@ -60,12 +66,121 @@ function MatchAdmin({ token }: { token: string }) {
   return (
     <section className="my-4 border-y border-stone-400 py-4">
       <h3 className="font-semibold">Match simulation</h3>
-      <p className="text-sm">The match runs automatically. This action advances play only when a delivery is due.</p>
-      <button className="my-2 rounded-md border px-4 py-2 font-semibold" disabled={busy} onClick={simulate}>
+      <p className="text-sm">
+        The match runs automatically. This action advances play only when a
+        delivery is due.
+      </p>
+      <button
+        className="my-2 rounded-md border px-4 py-2 font-semibold"
+        disabled={busy}
+        onClick={simulate}
+      >
         {busy ? "Checking…" : "Run due delivery"}
       </button>
-      <div role="status" className="text-sm">{status}</div>
+      <div role="status" className="text-sm">
+        {status}
+      </div>
     </section>
+  );
+}
+
+function DeleteAccount({ session }: { session: Session }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function remove(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      busy ||
+      !window.confirm(
+        "Permanently delete your Krikbuzz account? This cannot be undone.",
+      )
+    )
+      return;
+    const password = new FormData(event.currentTarget).get("password");
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(api + "/api/auth/me", {
+        method: "DELETE",
+        headers: {
+          Authorization: "Bearer " + session.token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ password }),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (response.status === 204) {
+        try {
+          localStorage.removeItem("krikbuzz.alerts.until");
+        } catch {
+          /* Storage may be disabled. */
+        }
+        location.reload();
+        return;
+      }
+      setError(
+        response.status === 403
+          ? "Incorrect password."
+          : response.status === 401
+            ? "Sign in again to delete your account."
+            : response.status === 429
+              ? "Too many attempts. Wait one minute."
+              : "Could not delete your account. Please try again.",
+      );
+    } catch {
+      setError(
+        "Deletion could not be confirmed. Refresh and check your account.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-5 border-t border-stone-400 pt-4">
+      {!open ? (
+        <button
+          className="min-h-11 font-semibold text-[var(--ink-accent)] underline"
+          onClick={() => setOpen(true)}
+        >
+          Delete my account
+        </button>
+      ) : (
+        <form onSubmit={remove}>
+          <h3 className="font-semibold">Delete my account</h3>
+          <p className="break-words text-sm">
+            This permanently removes {session.user.email}, your messages,
+            predictions, rankings and wicket alerts. All sessions will lose
+            access.
+          </p>
+          <label>
+            Current password
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              minLength={8}
+            />
+          </label>
+          {error && <p role="alert">{error}</p>}
+          <button className="primary" disabled={busy}>
+            {busy ? "Deleting…" : "Permanently delete account"}
+          </button>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            disabled={busy}
+            onClick={() => {
+              setOpen(false);
+              setError("");
+            }}
+          >
+            Cancel
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -108,14 +223,17 @@ function Account({
   return (
     <section className="panel account p-5">
       <div className="tag">
-        <UserRound size={16} /> {session?.user.role === "admin" ? "Admin account" : "Fan account"}
+        <UserRound size={16} />{" "}
+        {session?.user.role === "admin" ? "Admin account" : "Fan account"}
       </div>
       {session ? (
         <>
           <h2 className="break-all">Welcome, {session.user.name}</h2>
           <p role="status">Signed in for this page session.</p>
           <Alerts token={session.token} />
-          {session.user.role === "admin" && <MatchAdmin token={session.token} />}
+          {session.user.role === "admin" && (
+            <MatchAdmin token={session.token} />
+          )}
           <button
             className="primary"
             onClick={() => {
@@ -125,6 +243,7 @@ function Account({
           >
             Sign out
           </button>
+          <DeleteAccount session={session} />
         </>
       ) : (
         <>

@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import mongoose from "mongoose";
 import { z } from "zod";
-import { Ball, Match, Prediction, buckets } from "./models.js";
+import { Ball, Match, Prediction, buckets, lockAccount } from "./models.js";
 
 const input = z
   .object({
@@ -20,10 +20,12 @@ export const myPicks: RequestHandler = async (req, res) => {
     cycle: match.cycle,
     userId: res.locals.user.id,
   })
-    .sort({innings:-1,over:-1})
-    .select("cycle innings over bucket status points actualRuns actualBucket -_id")
+    .sort({ innings: -1, over: -1 })
+    .select(
+      "cycle innings over bucket status points actualRuns actualBucket -_id",
+    )
     .lean();
-  res.json({ predictions,cycle:match.cycle });
+  res.json({ predictions, cycle: match.cycle });
 };
 export const predict: RequestHandler = async (req, res) => {
   const parsed = input.safeParse(req.body);
@@ -63,6 +65,8 @@ export const predict: RequestHandler = async (req, res) => {
         );
         if (!guard.modifiedCount)
           return { code: 409, body: { error: "Match advanced" } };
+        if (!(await lockAccount(userId, session)))
+          return { code: 401, body: { error: "Account unavailable" } };
         const entry = {
           matchId,
           cycle: match.cycle,

@@ -4,9 +4,15 @@
 
 ```mermaid
 flowchart LR
-  Browser[React and Tailwind] -->|HTTP via Vite in development| API[Express]
+  Netlify -->|Static assets| Browser[React and Tailwind]
+  Browser <-->|HTTPS and WSS| API[Express and WebSocket hub on Deplexo]
+  Simulator[T20 simulator] -->|Committed deliveries| API
+  Simulator --> DB
+  API -->|Moderation and match text| Groq
+  API -->|Wicket alerts| Push[Browser push services]
   API --> Auth[Zod, bcrypt and JWT]
-  Auth --> DB[(MongoDB via Mongoose)]
+  Auth --> DB[(MongoDB Atlas)]
+  API --> DB
   Shared[Shared TypeScript contracts] --> Browser
   Shared --> API
 ```
@@ -18,6 +24,10 @@ Users have a unique normalized email, display name, hidden bcrypt hash, role and
 Public signup rejects unexpected properties and always assigns fan. Password hashing uses cost 12. Authenticated requests verify issuer, HS256 signature, expiry and subject, then load the current role from MongoDB. The simulation endpoint requires an admin and uses the same deadline and transaction as the automatic simulator. Signing out clears browser memory. Issued tokens remain valid for up to 12 hours unless the signing key changes or the account is removed.
 
 Helmet, configured CORS, bounded JSON bodies and shared per-IP throttling protect the initial API. The limiter is process-local. Configure proxy trust for the chosen host and a shared counter before scaling. Logs exclude bodies and credentials.
+
+### Account removal
+
+`DELETE /api/auth/me` accepts only the current password. The server takes the account ID from the authenticated session, checks bcrypt and limits requests to five per minute per account. A MongoDB transaction removes the account, predictions, messages and push subscriptions. Concurrent writes to these collections update the same user document inside their transactions, so a deletion cannot leave a pending write attached to a removed user. Authentication reloads the account on each request, invalidating old tokens after deletion. Previously delivered chat messages can remain in open tabs until reload.
 
 ## Database setup
 
@@ -183,7 +193,6 @@ MongoDB atomically prunes timestamps older than the rolling ten-second window an
 
 Messages are indexed by matchId, createdAt and _id. After persistence, the process broadcasts the public fields to demo sockets. The browser renders text through React, merges by message ID and reloads the latest 50 on reconnect. History spans cycles. Cross-instance fan-out is pending.
 
-## Planned match design
+## Scaling beyond one instance
 
-- Queue commentary after committing each ball. Label fallback text. Compute statistics in code and constrain generated answers to verified facts. Refuse unsupported questions. No AI provider is connected.
-- Later use Redis pub/sub for fan-out and a fenced producer lease across instances. Replay from MongoDB after Redis loss. At 100,000 fans socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks. A 500-byte event every 2.5 seconds would average 20 MB/s before overhead. This is an estimate, not a measured capacity.
+The deployed service has one API process and one simulator. A second hub would need a shared delivery and chat channel, coordinated rate limits and simulator ownership. A future design would publish committed sequence numbers over Redis pub/sub, recover missed events from MongoDB and use a fenced producer lease. This topology has not been deployed or benchmarked. At 100,000 fans, a 500-byte event every 2.5 seconds would average 20 MB/s before overhead. Socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks.

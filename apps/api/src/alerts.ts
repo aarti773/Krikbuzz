@@ -1,5 +1,6 @@
 import * as webpush from "web-push";
-import { Schema, model } from "mongoose";
+import mongoose, { Schema, model } from "mongoose";
+import { lockAccount } from "./models.js";
 import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -32,7 +33,8 @@ const endpoint = z
         "fcm.googleapis.com",
         "updates.push.services.mozilla.com",
         "web.push.apple.com",
-      ].includes(url.hostname) || url.hostname.endsWith(".notify.windows.com")) &&
+      ].includes(url.hostname) ||
+        url.hostname.endsWith(".notify.windows.com")) &&
       url.pathname.length > 1
     );
   });
@@ -80,11 +82,16 @@ export function alerts(auth: RequestHandler) {
     const data = subscription.safeParse(req.body);
     if (!data.success) return res.sendStatus(400);
     const expires = new Date(Date.now() + 30 * 60000);
-    await Subscription.updateOne(
-      { endpoint: data.data.endpoint },
-      { $set: { ...data.data, userId: res.locals.user.id, expires } },
-      { upsert: true },
-    );
+    const saved = await mongoose.connection.transaction(async (session) => {
+      if (!(await lockAccount(res.locals.user.id, session))) return false;
+      await Subscription.updateOne(
+        { endpoint: data.data.endpoint },
+        { $set: { ...data.data, userId: res.locals.user.id, expires } },
+        { upsert: true, session },
+      );
+      return true;
+    });
+    if (!saved) return res.sendStatus(401);
     res.json({ expires });
   });
   router.delete("/", async (req, res) => {

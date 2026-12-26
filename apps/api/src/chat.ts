@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import { Router, type RequestHandler } from "express";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { z } from "zod";
-import { Chat, Match, User } from "./models.js";
+import { Chat, Match, User, lockAccount } from "./models.js";
 
 export const chatEvents = new EventEmitter();
 export type Moderator = (text: string) => Promise<"ALLOW" | "BLOCK">;
@@ -136,9 +136,13 @@ export function chatRoutes(auth: RequestHandler, moderate?: Moderator) {
       return res
         .status(503)
         .json({ error: "Chat moderation unavailable. Please retry later." });
-    const message = publicMessage(
-      await Chat.create({ matchId, userId, name, text }),
-    );
+    const message = await mongoose.connection.transaction(async (session) => {
+      if (!(await lockAccount(userId, session))) return null;
+      return publicMessage(
+        await new Chat({ matchId, userId, name, text }).save({ session }),
+      );
+    });
+    if (!message) return res.sendStatus(401);
     chatEvents.emit("accepted", message);
     res.status(201).json({ message });
   });

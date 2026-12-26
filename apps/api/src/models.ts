@@ -1,4 +1,13 @@
-import { Schema, model } from "mongoose";
+import { Schema, model, type ClientSession } from "mongoose";
+// Serialize user-owned writes with deletion, including after slow moderation.
+export async function lockAccount(id: string, session: ClientSession) {
+  const result = await User.updateOne(
+    { _id: id },
+    { $inc: { __v: 1 } },
+    { session },
+  );
+  return result.matchedCount === 1;
+}
 export const User = model(
   "User",
   new Schema(
@@ -70,7 +79,7 @@ const ballSchema = new Schema(
       legalBalls: Number,
       target: Number,
     },
-    highlights: {type:[String],default:undefined},
+    highlights: { type: [String], default: undefined },
     finalScorecard: Schema.Types.Mixed,
   },
   { versionKey: false },

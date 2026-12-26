@@ -1,5 +1,6 @@
-import { alerts } from "./alerts.js";
-import type {Writer} from "./ask.js";
+import mongoose from "mongoose";
+import { alerts, Subscription } from "./alerts.js";
+import type { Writer } from "./ask.js";
 import express, {
   type RequestHandler,
   type ErrorRequestHandler,
@@ -11,7 +12,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import pino from "pino";
 import { login, signup, type Session } from "@krikbuzz/shared";
-import { User } from "./models.js";
+import { User, Chat, Prediction } from "./models.js";
 import { matchRoutes } from "./matches.js";
 import type { Moderator } from "./chat.js";
 export const log = pino();
@@ -56,7 +57,8 @@ export const adminOnly: RequestHandler = (_req, res, next) => {
 export function createApp(
   secret: string,
   origin: string,
-  moderate?: Moderator, writer?:Writer,
+  moderate?: Moderator,
+  writer?: Writer,
 ) {
   const app = express();
   app.disable("x-powered-by");
@@ -69,6 +71,43 @@ export function createApp(
   );
   app.get("/api/auth/me", authenticate(secret), (_req, res) =>
     res.json({ user: res.locals.user }),
+  );
+  app.delete(
+    "/api/auth/me",
+    authenticate(secret),
+    rateLimit({
+      windowMs: 60000,
+      limit: 5,
+      keyGenerator: (_req, res) => res.locals.user.id,
+    }),
+    async (req, res) => {
+      const parsed = login
+        .pick({ password: true })
+        .strict()
+        .safeParse(req.body);
+      if (!parsed.success)
+        return res.status(400).json({ error: "Enter your current password." });
+      const id = res.locals.user.id;
+      const user = await User.findById(id).select("+passwordHash");
+      if (
+        !user ||
+        !(await bcrypt.compare(parsed.data.password, user.passwordHash))
+      )
+        return res.status(403).json({ error: "Incorrect password." });
+      const removed = await mongoose.connection.transaction(async (session) => {
+        const result = await User.deleteOne(
+          { _id: id, passwordHash: user.passwordHash },
+          { session },
+        );
+        if (!result.deletedCount) return false;
+        await Prediction.deleteMany({ userId: id }, { session });
+        await Chat.deleteMany({ userId: id }, { session });
+        await Subscription.deleteMany({ userId: id }, { session });
+        return true;
+      });
+      if (!removed) return res.sendStatus(401);
+      res.sendStatus(204);
+    },
   );
   const limit = rateLimit({
     windowMs: 60000,

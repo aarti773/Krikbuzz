@@ -5,7 +5,8 @@ import { randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { createApp, authenticate, adminOnly } from "../src/app";
-import { User, initModels } from "../src/models";
+import { User, Chat, Prediction, initModels } from "../src/models";
+import { Subscription } from "../src/alerts";
 import { database } from "../local.mjs";
 const secret = randomBytes(32).toString("hex");
 const app = createApp(secret, "http://localhost:5173");
@@ -76,6 +77,59 @@ test("concurrent signup, bcrypt and login", async () => {
     .set("Authorization", "Bearer " + login.body.token)
     .expect(200);
 });
+test("self deletion requires the current password, revokes sessions and preserves other accounts", async () => {
+  const a = (await register({ ...fan, email: "delete@example.test" })).body;
+  const b = (await register({ ...fan, email: "keep@example.test" })).body;
+  const second = (
+    await client
+      .post("/api/auth/login")
+      .send({ ...credentials, email: a.user.email })
+  ).body;
+  const remove = () =>
+    client.delete("/api/auth/me").set("Authorization", "Bearer " + a.token);
+  const password = credentials.password;
+  await client.delete("/api/auth/me").send({ password }).expect(401);
+  await remove().send({ password, userId: b.user.id }).expect(400);
+  await remove().send({ password: "not-the-password" }).expect(403);
+  for (const { user } of [a, b]) {
+    const userId = user.id;
+    await Chat.create({
+      userId,
+      name: user.name,
+      text: "Hello",
+      matchId: "demo",
+    });
+    await Prediction.create({
+      userId,
+      matchId: "demo",
+      cycle: 1,
+      innings: 1,
+      over: 1,
+      bucket: "0-5",
+    });
+    await Subscription.create({
+      userId,
+      endpoint: "https://example.test/" + userId,
+      keys: { auth: "test", p256dh: "test" },
+      expires: new Date(Date.now() + 60000),
+    });
+  }
+  await remove().send({ password }).expect(204);
+  for (const token of [a.token, second.token])
+    await client
+      .get("/api/auth/me")
+      .set("Authorization", "Bearer " + token)
+      .expect(401);
+  await client
+    .get("/api/auth/me")
+    .set("Authorization", "Bearer " + b.token)
+    .expect(200);
+  for (const collection of [Chat, Prediction, Subscription]) {
+    expect(await collection.countDocuments({ userId: a.user.id })).toBe(0);
+    expect(await collection.countDocuments({ userId: b.user.id })).toBe(1);
+  }
+});
+
 test("invalid, forged and expired tokens", async () => {
   const id = new mongoose.Types.ObjectId().toString();
   await User.create({

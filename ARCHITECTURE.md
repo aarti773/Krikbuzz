@@ -77,6 +77,8 @@ The web build fingerprints the static shell and writes a service worker with an 
 
 ## Production runtime
 
+The GitHub Actions live check is configured for minutes 17 and 47 of each hour in December and January. Scheduled probes stop at 00:00 UTC on 1 February 2027. Each checks the frontend shell and script, API health, CORS, ordered replay and two more deliveries with commentary. Review failures in Actions. Scheduled checks can be delayed and cannot guarantee uptime. No account credentials are required.
+
 On 25 December 2026, with the developer’s match tabs closed, the probe made no requests for 1,200 seconds. Revision `07eed2e` advanced from sequence 9558 to 10032. All 474 intervals between consecutive stored timestamps were at most 2.768 seconds (median 2.500 seconds). CORS checks passed. On return, the socket replayed two balls in order and received two more. Deplexo reported 64.3 MiB of 128 MiB in use before the test and 62.7 MiB (49.0%) afterward. These readings do not capture peak usage or establish long-term stability. The probe cannot exclude other visitors.
 
 Build the API with `docker build -t krikbuzz-api .` from the repository root. The build context includes only manifests, compiler configuration and backend/shared source. Inject `MONGODB_URI`, a production-only `JWT_SECRET` and `WEB_ORIGIN` at runtime. Expose the HTTP port specified by `PORT` (default 4000) through HTTPS with WebSocket upgrades on /ws. Set the health path to /api/health. Keep server secrets out of the frontend project.
@@ -135,6 +137,10 @@ The local 50-client test measures one tick from before the database transaction 
 
 ## Production delivery timing
 
+On 26 December the deployed 50-client test received all 850 expected events across sequences 36026–36042 in order. Five clients recovered in 1,035 ms. Of 600 timed live receipts, 599 carried a commit timestamp, with 908 ms maximum raw commit-to-receipt time. Raw tick-to-receipt times ranged from 1,165 to 1,506 ms. The test machine and server clocks were not verified to be synchronized, so this run cannot establish sub-second tick latency.
+
+The load script now samples the API's millisecond clock before and after the run. Each response bounds client clock offset between request start minus server time and response receipt minus server time. The script intersects those intervals and reports bounds alongside raw measurements. Missing or inconsistent samples yield no bounds. The health response body remains unchanged.
+
 After the settlement changes on 25 December 2026, 50 clients received all 900 expected events across sequences 10621–10638 without gaps, duplicates, ordering errors or socket errors. Five clients caught up in 1,077 ms. Across 600 live receipts, simulator-to-client time was 690 ms median, 836 ms p95 and 885 ms maximum. From database confirmation, p95 was 185 ms and the maximum was 363 ms. The test ran from one machine and excludes rendering. These results describe the sampled windows only.
 
 On 25 December 2026, the 50-client test against Deplexo revision `07eed2e` received all 900 expected events from sequences 9356–9373 in order, without duplicates or socket errors. Five returning clients recovered in 1,048 ms. Across 12 live deliveries to 50 clients, all 600 receipts carried a commit timestamp. Time from database confirmation to client receipt was 331 ms at p95 and 838 ms maximum. From the simulator timestamp, the median was 737 ms, p95 was 1,411 ms and the maximum was 1,918 ms. Of 600 receipts, 100 took at least one second by this measure. Both measurements depend on clock alignment and exclude rendering.
@@ -191,8 +197,14 @@ To enable posting locally, create a free [Groq API key](https://console.groq.com
 
 MongoDB atomically prunes timestamps older than the rolling ten-second window and reserves one of five slots on the authenticated user document. Valid attempts consume a slot before moderation, including blocked messages and outages. The API filters obvious abuse and markup, then sends the message text to Groq's GPT OSS Safeguard 20B with a classification policy. Only a complete ALLOW result can be saved. Timeouts, unexpected output and provider errors fail closed. Automated tests use simulated responses and consume no external quota.
 
-Messages are indexed by matchId, createdAt and _id. After persistence, the process broadcasts the public fields to demo sockets. The browser renders text through React, merges by message ID and reloads the latest 50 on reconnect. History spans cycles. Cross-instance fan-out is pending.
+Messages are indexed by matchId, createdAt and _id. After persistence, the process broadcasts the public fields to demo sockets. The browser renders text through React, merges by message ID and reloads the latest 50 on reconnect. History spans cycles. The optional Redis relay forwards accepted messages to other hubs.
 
 ## Scaling beyond one instance
 
-The deployed service has one API process and one simulator. A second hub would need a shared delivery and chat channel, coordinated rate limits and simulator ownership. A future design would publish committed sequence numbers over Redis pub/sub, recover missed events from MongoDB and use a fenced producer lease. This topology has not been deployed or benchmarked. At 100,000 fans, a 500-byte event every 2.5 seconds would average 20 MB/s before overhead. Socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks.
+The hosted service runs one API process. For two instances, use the same MongoDB replica set, signing key, web origin and private Redis service, with distinct ports on a shared machine. Set `REDIS_URL` on each process. Use TLS for remote Redis. The API imports the Redis client only when configured. The local and demo launchers bypass the relay.
+
+Each hub serves its own clients immediately and publishes committed delivery sequences and public chat messages on `krikbuzz:demo:v1`. A per-process ID suppresses echoes. The receiving hub reads each delivery once from MongoDB and reuses normal cursor and replay checks. The simulator's deadline and conditional match update resolve racing ticks. Both instances can attempt a tick, so a producer lease would reduce contention. If Redis disconnects, polling recovers balls and chat history is available on reload. Authentication and question throttles remain process-local.
+
+Set `TEST_REDIS_URL` to an isolated Redis server and run `npm test` after building. The integration test uses two HTTP servers with separate hubs, event emitters and Redis connections in one process. It checks delivery propagation, reverse-direction chat and echo suppression. The local run used Memurai on Windows. The push workflow provisions a Redis service for this test. We have not benchmarked two production replicas.
+
+At 100,000 fans, a 500-byte event every 2.5 seconds would average 20 MB/s before overhead. Socket memory, outbound bandwidth and reconnect reads are likely early bottlenecks.

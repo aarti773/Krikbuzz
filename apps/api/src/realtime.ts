@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
 import { Ball, Match } from "./models.js";
-import {unpackDelivery, withCall} from './deliveryStorage.js'
+import { unpackDelivery, withCall } from "./deliveryStorage.js";
 import { deliveries, parseSince } from "./matches.js";
 import { chatEvents } from "./chat.js";
 import { deliveryEvents } from "./cricket/simulator.js";
@@ -35,7 +35,11 @@ async function replay(ws: WebSocket, p: Peer) {
   }
 }
 
-export function attachHub(server: Server, origin: string) {
+export function attachHub(
+  server: Server,
+  origin: string,
+  events = { balls: deliveryEvents, chat: chatEvents },
+) {
   const hub = new WebSocketServer({
     server,
     path: "/ws",
@@ -48,7 +52,7 @@ export function attachHub(server: Server, origin: string) {
     const text = JSON.stringify({ type: "chat", message });
     for (const ws of peers.keys()) send(ws, text);
   }
-  chatEvents.on("accepted", broadcast);
+  events.chat.on("accepted", broadcast);
   hub.on("connection", (ws, req) => {
     ws.on("error", () => ws.terminate());
     ws.on("close", () => peers.delete(ws));
@@ -96,7 +100,18 @@ export function attachHub(server: Server, origin: string) {
       } else void replay(ws, p);
     }
   }
-  deliveryEvents.on("committed", publish);
+  events.balls.on("committed", publish);
+  // One indexed read per notification regardless of the number of local viewers.
+  function catchUp(seq: number) {
+    if (!peers.size) return;
+    void Ball.findOne({ matchId: "demo", seq })
+      .select("-_id -finalScorecard -highlights")
+      .lean()
+      .then((ball) => {
+        if (ball) publish(unpackDelivery(ball));
+      })
+      .catch(() => console.warn("Waiting for delivery recovery"));
+  }
   // Recover missed process events through the same cursor checks.
   let reading = false;
   const poll = setInterval(async () => {
@@ -126,12 +141,12 @@ export function attachHub(server: Server, origin: string) {
     }
   }, 15000);
   function close() {
-    deliveryEvents.off("committed", publish);
-    chatEvents.off("accepted", broadcast);
+    events.balls.off("committed", publish);
+    events.chat.off("accepted", broadcast);
     clearInterval(poll);
     clearInterval(heartbeat);
     for (const ws of hub.clients) ws.terminate();
     hub.close();
   }
-  return { close, peers: () => peers.size };
+  return { close, catchUp, broadcast, peers: () => peers.size };
 }

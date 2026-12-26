@@ -8,6 +8,7 @@ config({
 const parsed = z
   .object({
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
+    REDIS_URL: z.string().regex(/^rediss?:\/\//).optional(),
     WEB_ORIGIN: z.string().url().default("http://localhost:5173"),
     MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//),
     JWT_SECRET: z.string().min(32),

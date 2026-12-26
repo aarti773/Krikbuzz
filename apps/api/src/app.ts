@@ -64,7 +64,12 @@ export function createApp(
   app.disable("x-powered-by");
   app.use(helmet(), cors({ origin }), express.json({ limit: "8kb" }));
   app.use("/api/alerts", alerts(authenticate(secret)));
-  app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+  app.get("/api/health", (_req, res) =>
+    res
+      .set("Cache-Control", "no-store")
+      .set("X-Krikbuzz-Time", String(Date.now()))
+      .json({ status: "ok" }),
+  );
   app.use(
     "/api/matches",
     matchRoutes(authenticate(secret), adminOnly, moderate, writer),

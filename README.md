@@ -65,6 +65,7 @@ To use an existing database, copy `.env.example` to `.env` in the repository roo
 | --- | --- |
 | `MONGODB_URI` | Private connection string for a dedicated database on a transaction-capable replica set |
 | `JWT_SECRET` | Random signing secret of at least 32 characters |
+| `REDIS_URL` | Optional private Redis connection for [cross-instance delivery](ARCHITECTURE.md#scaling-beyond-one-instance). Leave unset on a single instance. |
 | `WEB_ORIGIN` | Allowed browser origin, default `http://localhost:5173` |
 | `PORT` | API port, default `4000` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional, only for [admin provisioning](ARCHITECTURE.md#admin-provisioning) |
@@ -121,6 +122,7 @@ Stop the local servers first. Run the build before the browser checks, which req
 | Command | Coverage |
 | --- | --- |
 | `npm.cmd run lint` | Application and shared code |
+| `node tests/live-check.mjs` | Public site, API health, CORS, replay, commentary and feed progression |
 | `npm.cmd run build` | TypeScript compilation and production web bundle |
 | `npm.cmd test` | Scoring, persistence, authentication, match APIs, replay across storage formats and a local 50-client WebSocket check |
 | `npm.cmd run smoke` | Chrome account flows, scorecards and reconnect recovery at 360 px and 1280 px, plus desktop chase and cycle transitions |
@@ -147,8 +149,8 @@ Krikbuzz separates static delivery from live match processing. The browser loads
 | Live | Continuous demo, scorecard, ordered replay, predictions, leaderboard, moderated chat, match questions and admin simulation |
 | Browser-dependent | Offline scorecard, speech recognition and wicket alerts |
 | AI coverage | Reviewed, pre-generated Groq commentary covers all 14 outcomes. Runtime calls are cached. Answers and highlights fall back to scorecard data. |
-| Tested locally | Password-confirmed self-service deletion under **Account** |
-| Planned | Redis fan-out across multiple API instances |
+| Live | Password-confirmed self-service deletion under **Account** |
+| Integration tested | Two WebSocket hubs with Redis-compatible pub/sub. The hosted API runs one instance. |
 
 See [production measurements](ARCHITECTURE.md#production-delivery-timing) and [runtime limits](ARCHITECTURE.md#production-runtime) for the 50-client and unattended simulator checks.
 

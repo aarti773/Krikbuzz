@@ -31,7 +31,10 @@ const credentials = {
 const fan = { ...credentials, name: "Captain" };
 const register = (data) => client.post("/api/auth/signup").send(data);
 test("health contract", async () => {
-  await client.get("/api/health").expect(200, { status: "ok" });
+  await client
+    .get("/api/health")
+    .expect("X-Krikbuzz-Time", /^\d+$/)
+    .expect(200, { status: "ok" });
 });
 test("rejects injected role and malformed data", async () => {
   for (const data of [

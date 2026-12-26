@@ -5,6 +5,25 @@ import assert from "node:assert/strict";
 
 const origin = "https://krikbuzz-arena.netlify.app";
 const host = "krikbuzz-api.de.deplexo.com";
+// Bound clock offset without assuming symmetric network delays.
+let lower = -Infinity,
+  upper = Infinity;
+async function sampleClock() {
+  for (let i = 0; i < 4; i++) {
+    const sent = Date.now();
+    const response = await fetch("https://" + host + "/api/health", {
+      headers: { origin },
+      signal: AbortSignal.timeout(10000),
+    });
+    const received = Date.now();
+    const stamp = response.headers.get("x-krikbuzz-time");
+    await response.text();
+    if (!response.ok || !stamp || !Number.isSafeInteger(Number(stamp))) return;
+    lower = Math.max(lower, sent - Number(stamp));
+    upper = Math.min(upper, received - Number(stamp));
+  }
+}
+await sampleClock();
 const fans = Array.from({ length: 50 }, () => ({ seen: [], rtt: [] }));
 const group = fans.slice(0, 5);
 let errors = 0;
@@ -84,17 +103,29 @@ try {
     for (let i = initial + 1; i <= end; i++) if (!unique.has(i)) missing++;
   }
   const spread = [],
-    ages = [], direct = [];
+    ages = [],
+    direct = [];
   for (const seq of [start, end - 5])
     for (let i = 0; i < 6; i++) {
       const events = fans.map((f) => f.seen.find((e) => e.seq === seq + i));
       const times = events.map((e) => e.t);
       ages.push(...events.map((e) => e.age));
-      direct.push(...events.map(e => e.afterCommit).filter(Number.isFinite));
+      direct.push(...events.map((e) => e.afterCommit).filter(Number.isFinite));
       spread.push(Math.max(...times) - Math.min(...times));
     }
   const rtt = fans.flatMap((f) => f.rtt);
+  await sampleClock();
+  const bounded =
+    Number.isFinite(lower) && Number.isFinite(upper) && lower <= upper;
   console.log({
+    clockOffsetBoundsMs: bounded ? [lower, upper] : null,
+    maxTickLatencyBoundsMs: bounded
+      ? [Math.max(...ages) - upper, Math.max(...ages) - lower]
+      : null,
+    maxCommitLatencyBoundsMs:
+      bounded && direct.length
+        ? [Math.max(...direct) - upper, Math.max(...direct) - lower]
+        : null,
     initial,
     start,
     gap,
